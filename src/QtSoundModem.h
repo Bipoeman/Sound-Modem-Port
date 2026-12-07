@@ -46,6 +46,7 @@ private slots:
 	void mysetstyle();
 	void updateFont();
 	void MinimizetoTray();
+	void importSettings();
 	void TrayActivated(QSystemTrayIcon::ActivationReason reason);
 	void StatsTimer();
 	void MyTimerSlot();

@@ -418,6 +418,12 @@ void chk_dcd1(int snd_ch, int buf_size)
 		break;
 	}
 
+	if (fullduplex[snd_ch])
+	{
+		dcd[snd_ch] = FALSE;
+		resptime_tick[snd_ch] = resptime[snd_ch];
+	}
+
 	active = 0;
 
 	for (i = 0; i < port_num; i++)
@@ -440,7 +446,8 @@ void chk_dcd1(int snd_ch, int buf_size)
 		if (snd_ch == 1)
 			snd_ch = 1;
 
-		if (!dcd[snd_ch] && resptime_tick[snd_ch] >= resptime[snd_ch])
+		if (!dcd[snd_ch] && resptime_tick[snd_ch] >= resptime[snd_ch] &&
+			snd_status[snd_ch] == SND_IDLE && !SoundIsPlaying && !UDPSoundIsPlaying)
 		{
 			int n = 0;
 

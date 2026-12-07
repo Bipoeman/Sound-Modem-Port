@@ -38,10 +38,12 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 #include <QHostAddress>
 #include <QAbstractSocket>
 #include <QSettings>
+#include "smp_settings.h"
 #include <QPainter>
 #include <QtSerialPort/QSerialPort>
 #include <QtSerialPort/QSerialPortInfo>
 #include <QMessageBox>
+#include <QFileDialog>
 #include <QTimer>
 #include <qevent.h>
 #include <QStandardItemModel>
@@ -611,7 +613,7 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 
 	serial = new serialThread;
 
-	QSettings mysettings("QtSoundModem.ini", QSettings::IniFormat);
+	QSettings mysettings(smpConfigFile, QSettings::IniFormat);
 
 	family = mysettings.value("FontFamily", "Courier New").toString();
 	csize = mysettings.value("PointSize", 0).toInt();
@@ -751,6 +753,8 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 	setupMenu->addAction(actFont);
 
 	connect(actFont, SIGNAL(triggered()), this, SLOT(clickedSlot()));
+
+	setupMenu->addAction("Import SoundModem Settings...", this, SLOT(importSettings()));
 
 	actMintoTray = setupMenu->addAction("Minimize to Tray", this, SLOT(MinimizetoTray()));
 	actMintoTray->setCheckable(1);
@@ -926,6 +930,30 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 void QtSoundModem::updateFont()
 {
 	QApplication::setFont(Font);
+}
+
+// Settings -> Import: read an original UZ7HO soundmodem.ini or
+// hs_soundmodem.ini into our settings file, then reload it so later saves
+// keep the imported values. Sound devices and modems are set up at start.
+
+void QtSoundModem::importSettings()
+{
+	QString file = QFileDialog::getOpenFileName(this, "Import SoundModem Settings", "",
+		"UZ7HO SoundModem settings (soundmodem.ini hs_soundmodem.ini *.ini)");
+	QString report;
+
+	if (file.isEmpty())
+		return;
+
+	if (!smpImportIni(file, &report))
+	{
+		QMessageBox::warning(this, "Import SoundModem Settings", report);
+		return;
+	}
+
+	getSettings();
+	QMessageBox::information(this, "Import SoundModem Settings",
+		report + "\n\nRestart SoundModem to use the imported sound devices and modems.");
 }
 
 void QtSoundModem::MinimizetoTray()
@@ -1250,7 +1278,7 @@ void QtSoundModem::clickedSlotI(int i)
 	{
 		if (i > 299)
 		{
-			QSettings * settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+			QSettings * settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 			ui.centerA->setValue(Freq_Change(0, i));
 			settings->setValue("Modem/RXFreq1", ui.centerA->value());
 			AGW_Report_Modem_Change(0);
@@ -1263,7 +1291,7 @@ void QtSoundModem::clickedSlotI(int i)
 	{
 		if (i > 300)
 		{
-			QSettings * settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+			QSettings * settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 			ui.centerB->setValue(Freq_Change(1, i));
 			settings->setValue("Modem/RXFreq2", ui.centerB->value());
 			AGW_Report_Modem_Change(1);
@@ -1275,7 +1303,7 @@ void QtSoundModem::clickedSlotI(int i)
 	{
 		if (i > 299)
 		{
-			QSettings * settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+			QSettings * settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 			ui.centerC->setValue(Freq_Change(2, i));
 			settings->setValue("Modem/RXFreq3", ui.centerC->value());
 			AGW_Report_Modem_Change(2);
@@ -1287,7 +1315,7 @@ void QtSoundModem::clickedSlotI(int i)
 	{
 		if (i > 299)
 		{
-			QSettings * settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+			QSettings * settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 			ui.centerD->setValue(Freq_Change(3, i));
 			settings->setValue("Modem/RXFreq4", ui.centerD->value());
 			AGW_Report_Modem_Change(3);
@@ -1626,6 +1654,11 @@ void QtSoundModem::doModems()
 	Dlg->KISSOptC->setChecked(KISS_opt[2]);
 	Dlg->KISSOptD->setChecked(KISS_opt[3]);
 
+	Dlg->fullDuplexA->setChecked(fullduplex[0]);
+	Dlg->fullDuplexB->setChecked(fullduplex[1]);
+	Dlg->fullDuplexC->setChecked(fullduplex[2]);
+	Dlg->fullDuplexD->setChecked(fullduplex[3]);
+
 	sprintf(valChar, "%d", maxframe[0]);
 	Dlg->MaxFrameA->setText(valChar);
 	sprintf(valChar, "%d", maxframe[1]);
@@ -1838,6 +1871,11 @@ void QtSoundModem::modemSave()
 	KISS_opt[1] = Dlg->KISSOptB->isChecked();
 	KISS_opt[2] = Dlg->KISSOptC->isChecked();
 	KISS_opt[3] = Dlg->KISSOptD->isChecked();
+
+	fullduplex[0] = Dlg->fullDuplexA->isChecked();
+	fullduplex[1] = Dlg->fullDuplexB->isChecked();
+	fullduplex[2] = Dlg->fullDuplexC->isChecked();
+	fullduplex[3] = Dlg->fullDuplexD->isChecked();
 
 	if (emph_db[0] < 0 || emph_db[0] > nr_emph)
 		emph_db[0] = 0;
@@ -3555,7 +3593,7 @@ void QtSoundModem::closeEvent(QCloseEvent *event)
 {
 	UNUSED(event);
 
-	QSettings mysettings("QtSoundModem.ini", QSettings::IniFormat);
+	QSettings mysettings(smpConfigFile, QSettings::IniFormat);
 	mysettings.setValue("geometry", QWidget::saveGeometry());
 	mysettings.setValue("windowState", saveState());
 
@@ -3575,7 +3613,7 @@ QtSoundModem::~QtSoundModem()
 
 	closeTraceLog();
 		
-	QSettings mysettings("QtSoundModem.ini", QSettings::IniFormat);
+	QSettings mysettings(smpConfigFile, QSettings::IniFormat);
 	mysettings.setValue("geometry", saveGeometry());
 	mysettings.setValue("windowState", saveState());
 

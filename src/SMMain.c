@@ -576,9 +576,19 @@ extern short rawSamples[2400];	// Get Frame Type need 2400 and we may add 1200
 int rawSamplesLength = 0;
 extern int maxrawSamplesLength;
 
+static int anyFullDuplexActive(void)
+{
+	int i;
+
+	for (i = 0; i < 4; i++)
+		if (soundChannel[i] != 0 && fullduplex[i])
+			return 1;
+	return 0;
+}
+
 void ProcessNewSamples(short * Samples, int nSamples)
 {
-	if (SoundIsPlaying == FALSE && UDPSoundIsPlaying == FALSE)
+	if ((SoundIsPlaying == FALSE && UDPSoundIsPlaying == FALSE) || anyFullDuplexActive())
 		BufferFull(Samples, nSamples);
 };
 

@@ -221,7 +221,7 @@ boolean dcd[5] = { 0 ,0 ,0, 0 };
 boolean  tx = 0;
 
 int stdtones = 0;
-int fullduplex = 0;
+int fullduplex[5] = { 0 };
 
 UCHAR diddles = 0;
 struct TQPSK_t qpsk_set[4];

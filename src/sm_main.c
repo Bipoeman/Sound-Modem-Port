@@ -810,7 +810,7 @@ pthread_t _beginthread(void(*start_address)(void *), unsigned stack_size, void *
 
 void runModemthread(void * param);
 
-void runModems()
+void runModems(int any_tx)
 {
 	int snd_ch, res;
 	pthread_t thread[4] = { 0,0,0,0 };
@@ -819,6 +819,9 @@ void runModems()
 	{
 		if (soundChannel[snd_ch] == 0)				// Unused channed
 			continue;	
+
+		if (any_tx && !fullduplex[snd_ch])
+			continue;
 	
 		if (modem_mode[snd_ch] == MODE_ARDOP)
 			continue;			// Processed above
@@ -931,13 +934,29 @@ void BufferFull(short * Samples, int nSamples)			// These are Stereo Samples
 
 	}
 
-	// I don't think we should process RX if either is sending
+	// Half-duplex channels mute RX while any channel is transmitting.
+	// Full-duplex channels keep receiving during TX.
 
-	if (snd_status[0] != SND_TX && snd_status[1] != SND_TX && snd_status[2] != SND_TX && snd_status[3] != SND_TX)
+	int any_tx = (SoundIsPlaying || UDPSoundIsPlaying ||
+		snd_status[0] == SND_TX || snd_status[1] == SND_TX ||
+		snd_status[2] == SND_TX || snd_status[3] == SND_TX);
+	int any_rx = !any_tx;
+
+	if (any_tx)
+	{
+		for (snd_ch = 0; snd_ch < 4; snd_ch++)
+			if (soundChannel[snd_ch] != 0 && fullduplex[snd_ch])
+				any_rx = 1;
+	}
+
+	if (any_rx)
 	{
 		for (snd_ch = 0; snd_ch < 4; snd_ch++)
 		{
 			if (soundChannel[snd_ch] == 0)				// Unused channed
+				continue;
+
+			if (any_tx && !fullduplex[snd_ch])
 				continue;
 
 			if (modem_mode[snd_ch] == MODE_ARDOP)
@@ -1042,7 +1061,7 @@ void BufferFull(short * Samples, int nSamples)			// These are Stereo Samples
 
 		// Run modems before waterfall so fft buffer has values from before sync was detected
 
-		runModems();
+		runModems(any_tx);
 
 		// Do whichever waterfall is needed
 

@@ -513,7 +513,7 @@
          <x>290</x>
          <y>12</y>
          <width>297</width>
-         <height>283</height>
+         <height>308</height>
         </rect>
        </property>
        <property name="title">
@@ -711,6 +711,19 @@
          <string>non-AX25 filter</string>
         </property>
        </widget>
+       <widget class="QCheckBox" name="fullDuplexA">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>280</y>
+          <width>176</width>
+          <height>17</height>
+         </rect>
+        </property>
+        <property name="text">
+         <string>Full Duplex</string>
+        </property>
+       </widget>
        <widget class="QLabel" name="label_4">
         <property name="geometry">
          <rect>
@@ -798,7 +811,7 @@
          <x>290</x>
          <y>11</y>
          <width>281</width>
-         <height>287</height>
+         <height>308</height>
         </rect>
        </property>
        <property name="title">
@@ -994,6 +1007,19 @@
         </property>
         <property name="text">
          <string>non-AX25 filter</string>
+        </property>
+       </widget>
+       <widget class="QCheckBox" name="fullDuplexB">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>280</y>
+          <width>176</width>
+          <height>17</height>
+         </rect>
+        </property>
+        <property name="text">
+         <string>Full Duplex</string>
         </property>
        </widget>
        <widget class="QLabel" name="label_21">
@@ -1578,7 +1604,7 @@
          <x>290</x>
          <y>10</y>
          <width>281</width>
-         <height>287</height>
+         <height>308</height>
         </rect>
        </property>
        <property name="title">
@@ -1774,6 +1800,19 @@
         </property>
         <property name="text">
          <string>non-AX25 filter</string>
+        </property>
+       </widget>
+       <widget class="QCheckBox" name="fullDuplexC">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>280</y>
+          <width>176</width>
+          <height>17</height>
+         </rect>
+        </property>
+        <property name="text">
+         <string>Full Duplex</string>
         </property>
        </widget>
        <widget class="QLabel" name="label_38">
@@ -2358,7 +2397,7 @@
          <x>290</x>
          <y>10</y>
          <width>281</width>
-         <height>287</height>
+         <height>308</height>
         </rect>
        </property>
        <property name="title">
@@ -2554,6 +2593,19 @@
         </property>
         <property name="text">
          <string>non-AX25 filter</string>
+        </property>
+       </widget>
+       <widget class="QCheckBox" name="fullDuplexD">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>280</y>
+          <width>176</width>
+          <height>17</height>
+         </rect>
+        </property>
+        <property name="text">
+         <string>Full Duplex</string>
         </property>
        </widget>
        <widget class="QLabel" name="label_55">

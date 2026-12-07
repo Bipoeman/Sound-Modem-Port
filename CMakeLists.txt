@@ -37,7 +37,7 @@ set(CORE_SOURCES
 )
 
 set(GUI_SOURCES
-  main.cpp QtSoundModem.cpp QtSoundModem.h Config.cpp ShowFilter.cpp
+  main.cpp QtSoundModem.cpp QtSoundModem.h Config.cpp smp_settings.cpp smp_settings.h ShowFilter.cpp
   tcpCode.cpp tcpCode.h 6pack.cpp
   QtSoundModem.ui ModemDialog.ui devicesDialog.ui filterWindow.ui calibrateDialog.ui
   QtSoundModem.qrc
@@ -49,10 +49,33 @@ else()
   set(PLATFORM_SOURCES ALSASound.c pulse.c audio.c Linux.c)
 endif()
 
-set(ALL_SOURCES ${CORE_SOURCES} ${GUI_SOURCES} ${PLATFORM_SOURCES})
-list(TRANSFORM ALL_SOURCES PREPEND ${SRC_DIR}/)
+set(CORE_SRCS ${CORE_SOURCES})
+list(TRANSFORM CORE_SRCS PREPEND ${SRC_DIR}/)
 
-add_executable(soundmodem WIN32 ${ALL_SOURCES})
+add_library(smp_core OBJECT ${CORE_SRCS})
+set_target_properties(smp_core PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+target_include_directories(smp_core PRIVATE ${SRC_DIR})
+target_link_libraries(smp_core PRIVATE smp_fec)
+if(TARGET FFTW3::fftw3f)
+  target_link_libraries(smp_core PRIVATE FFTW3::fftw3f)
+else()
+  target_link_libraries(smp_core PRIVATE PkgConfig::FFTW3F)
+endif()
+if(WIN32)
+  target_compile_definitions(smp_core PRIVATE
+    WIN32 _WINDOWS UNICODE _UNICODE _ENABLE_EXTENDED_ALIGNED_STORAGE
+    _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+endif()
+# Legacy C code: silence noisy warnings rather than patching upstream style.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(smp_core PRIVATE
+    -fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types)
+endif()
+
+set(APP_SOURCES ${GUI_SOURCES} ${PLATFORM_SOURCES})
+list(TRANSFORM APP_SOURCES PREPEND ${SRC_DIR}/)
+
+add_executable(soundmodem WIN32 $<TARGET_OBJECTS:smp_core> ${APP_SOURCES})
 target_include_directories(soundmodem PRIVATE ${SRC_DIR})
 target_link_libraries(soundmodem PRIVATE
   Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::SerialPort Qt5::Multimedia
@@ -74,7 +97,6 @@ else()
   target_link_libraries(soundmodem PRIVATE ALSA::ALSA ${CMAKE_DL_LIBS} m pthread)
 endif()
 
-# Legacy C code: silence noisy warnings rather than patching upstream style.
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(soundmodem PRIVATE
     $<$<COMPILE_LANGUAGE:C>:-fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types>)

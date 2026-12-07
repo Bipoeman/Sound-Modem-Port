@@ -849,7 +849,7 @@ extern int stat_r_mem;
 extern UCHAR diddles;
 
 extern int stdtones;
-extern int fullduplex;
+extern int fullduplex[5];
 
 extern struct TQPSK_t qpsk_set[4];
 
@@ -1072,6 +1072,7 @@ extern TStringList list_digi_callsigns[4];
 
 
 extern int SoundIsPlaying;
+extern int UDPSoundIsPlaying;
 extern int Capturing;
 
 extern struct TDetector_t  DET[nr_emph + 1][16];

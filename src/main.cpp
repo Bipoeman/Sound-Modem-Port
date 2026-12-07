@@ -27,6 +27,7 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 #include "UZ7HOStuff.h"
 #include "hs_modes.h"
 #include "hs_sat.h"
+#include "smp_settings.h"
 
 extern "C" void hs_sat_app_sink(int chan, const char * tag, const unsigned char * data, int len);
 
@@ -49,9 +50,34 @@ int main(int argc, char *argv[])
 {
 	char Title[128];
 	QString Response;
+	const char * importFile = NULL;
 
-	if (argc > 1 && strcmp(argv[1], "nogui") == 0)
-		nonGUIMode = 1;
+	// Arguments, in any order:
+	//   nogui                 run without the GUI (AGW/KISS server only)
+	//   --config FILE         settings file (default QtSoundModem.ini)
+	//   --import FILE         copy settings from an original soundmodem.ini
+	//                         or hs_soundmodem.ini into the settings file
+	//   --help
+
+	for (int i = 1; i < argc; i++)
+	{
+		if (strcmp(argv[i], "nogui") == 0)
+			nonGUIMode = 1;
+		else if (strcmp(argv[i], "--config") == 0 && i + 1 < argc)
+			smpConfigFile = QString::fromLocal8Bit(argv[++i]);
+		else if (strcmp(argv[i], "--import") == 0 && i + 1 < argc)
+			importFile = argv[++i];
+		else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
+		{
+			printf("usage: %s [nogui] [--config FILE] [--import FILE]\n"
+				"  nogui          run without the GUI (AGW/KISS server only)\n"
+				"  --config FILE  settings file (default QtSoundModem.ini)\n"
+				"  --import FILE  copy settings from an original UZ7HO soundmodem.ini\n"
+				"                 or hs_soundmodem.ini into the settings file, then start\n", argv[0]);
+			return 0;
+		}
+		// anything else is left for Qt (e.g. -platform offscreen)
+	}
 
 	if (nonGUIMode)
 		sprintf(Title, "QtSoundModem Version %s Running in non-GUI Mode", VersionString);
@@ -66,6 +92,17 @@ int main(int argc, char *argv[])
 		a = new QCoreApplication(argc, argv);
 	else
 		a = new QApplication(argc, argv);			// GUI version
+
+	if (importFile)
+	{
+		QString report;
+		bool ok = smpImportIni(QString::fromLocal8Bit(importFile), &report);
+
+		printf("%s\n", report.toLocal8Bit().constData());
+		fflush(stdout);
+		if (!ok)
+			return 1;
+	}
 
 	getSettings();
 

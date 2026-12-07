@@ -15,6 +15,39 @@ add_executable(test_hs_modes test_hs_modes.c ${SRC}/hs_modes.c ${SRC}/modes_name
 target_include_directories(test_hs_modes PRIVATE ${SRC})
 add_test(NAME hs_modes COMMAND test_hs_modes)
 
+add_executable(test_settings_import test_settings_import.cpp
+  ${SRC}/smp_settings.cpp ${SRC}/hs_modes.c ${SRC}/modes_names.c)
+target_include_directories(test_settings_import PRIVATE ${SRC})
+target_link_libraries(test_settings_import PRIVATE Qt5::Core)
+if(MSVC)
+  target_compile_definitions(test_settings_import PRIVATE _CRT_SECURE_NO_WARNINGS WIN32)
+endif()
+add_test(NAME settings_import COMMAND test_settings_import)
+
+# Full-duplex RX-during-TX and DCD/CSMA bypass against the real modem core.
+set(FD_EXTRA_SRCS)
+if(WIN32)
+  list(APPEND FD_EXTRA_SRCS ${SRC}/hid.c)
+endif()
+add_executable(test_fullduplex test_fullduplex.c $<TARGET_OBJECTS:smp_core> ${FD_EXTRA_SRCS})
+target_include_directories(test_fullduplex PRIVATE ${SRC})
+target_link_libraries(test_fullduplex PRIVATE smp_fec)
+if(TARGET FFTW3::fftw3f)
+  target_link_libraries(test_fullduplex PRIVATE FFTW3::fftw3f)
+else()
+  target_link_libraries(test_fullduplex PRIVATE PkgConfig::FFTW3F)
+endif()
+if(WIN32)
+  target_compile_definitions(test_fullduplex PRIVATE _CRT_SECURE_NO_WARNINGS WIN32)
+  target_link_libraries(test_fullduplex PRIVATE winmm ws2_32 setupapi)
+else()
+  target_link_libraries(test_fullduplex PRIVATE m pthread)
+endif()
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(test_fullduplex PRIVATE -fcommon -w)
+endif()
+add_test(NAME fullduplex COMMAND test_fullduplex)
+
 # Programs that run the real modem core (dw9600.c + HS framers) with
 # stand-ins for the rest of the application (dw_stubs.c).
 function(smp_modem_program name source)

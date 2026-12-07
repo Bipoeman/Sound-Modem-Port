@@ -78,11 +78,19 @@ Windows: see `.github/workflows/build.yml` (MSVC + Qt 5.15.2 + vcpkg `fftw3`).
 ## Running
 
 ```sh
-./build/soundmodem            # GUI
-./build/soundmodem nogui      # headless (AGW/KISS server only)
+./build/soundmodem                                 # GUI
+./build/soundmodem nogui                           # headless (AGW/KISS server only)
+./build/soundmodem --config my.ini                 # use a specific settings file
+./build/soundmodem --import hs_soundmodem.ini      # import an original UZ7HO ini, then start
 ```
 
-Settings are stored in `QtSoundModem.ini` in the working directory.
+Settings are stored in `QtSoundModem.ini` in the working directory unless
+`--config FILE` is given. Original `soundmodem.ini` (SoundModem 1.14) and
+`hs_soundmodem.ini` (HS SoundModem 0.27) files can be imported via `--import`
+or **Settings → Import SoundModem Settings...**; HS modem numbers are remapped
+automatically, `[Mobitex] Sync` is honoured for BeeSat-2/4, and per-channel
+`FullDuplex` (`[AX25_A]`..`[AX25_D]` or **Settings → Modems**) lets a channel
+transmit without waiting for DCD/CSMA and keep receiving during TX.
 
 Fixes over upstream QtSoundModem that matter for the high-speed modes:
 48 kHz is now selected in headless mode too, the PulseAudio and OSS

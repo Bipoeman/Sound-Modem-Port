@@ -430,7 +430,7 @@ static void lilacsat2_symbol(int chan, sat_rx_t *s, int bit, unsigned char soft)
  * control0 control1 callsign CRC data(18N) AA FF FF FF FF BB. Like the
  * original, a frame is dropped if any block CRC fails; the callsign CRC is
  * not checked and is passed through as received. */
-#define MBX_SYNC 0xCCCC0EF0ULL
+unsigned int hs_mobitex_sync = 0xCCCC0EF0u;	/* [Mobitex] Sync */
 #define MBX_HDR_BITS 88
 #define MBX_BLK_BITS 240
 
@@ -525,7 +525,7 @@ static void mobitex_symbol(int chan, sat_rx_t *s, int bit)
 	if (!s->collecting)
 	{
 		s->sr = (s->sr << 1) | bit;
-		if (popcount64((s->sr ^ MBX_SYNC) & 0xFFFFFFFFULL) <= 3)
+		if (popcount64((s->sr ^ hs_mobitex_sync) & 0xFFFFFFFFULL) <= 3)
 		{
 			s->collecting = 1;
 			s->stage = 0;

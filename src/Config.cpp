@@ -21,6 +21,8 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 // UZ7HO Soundmodem Port by John Wiseman G8BPQ
 
 #include <QSettings>
+#include "smp_settings.h"
+#include "hs_sat.h"
 #include <QDialog>
 #include <QMessageBox>
 
@@ -77,7 +79,15 @@ extern QFont Font;
 extern int RHPPort;
 extern bool RHPServ;
 
-QSettings* settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+// Used by the per-channel helpers below. Created by getSettings, after
+// main() has chosen the file (--config), not during static initialisation.
+QSettings* settings = nullptr;
+
+static void openGlobalSettings()
+{
+	delete settings;
+	settings = new QSettings(smpConfigFile, QSettings::IniFormat);
+}
 
 // This makes geting settings for more channels easier
 
@@ -122,6 +132,7 @@ void GetPortSettings(int Chan)
 	dyn_frack[Chan] = getAX25Param("DynamicFrack", false).toInt();;
 	recovery[Chan] = getAX25Param("BitRecovery", 0).toInt();
 	NonAX25[Chan] = getAX25Param("NonAX25Frm", false).toInt();;
+	fullduplex[Chan] = getAX25Param("FullDuplex", 0).toInt();
 	MEMRecovery[Chan]= getAX25Param("MEMRecovery", 200).toInt();
 	IPOLL[Chan] = getAX25Param("IPOLL", 80).toInt();
 
@@ -140,7 +151,9 @@ void getSettings()
 {
 	int snd_ch;
 
-	QSettings* settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+	openGlobalSettings();
+
+	QSettings* settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 	settings->sync();
 
 	if (settings->status() == QSettings::AccessError)
@@ -238,6 +251,14 @@ void getSettings()
 	useKISSControls = settings->value("Init/useKISSControls", 0).toBool();
 
 	dcd_threshold = settings->value("Modem/DCDThreshold", 40).toInt();
+
+	{
+		bool ok = false;
+		unsigned int sync = settings->value("Mobitex/Sync", "0xCCCC0EF0").toString().toUInt(&ok, 0);
+
+		if (ok)
+			hs_mobitex_sync = sync;
+	}
 	rxOffset = settings->value("Modem/rxOffset", 0).toInt();
 
 	AGWServ = settings->value("AGWHost/Server", TRUE).toBool();
@@ -391,6 +412,7 @@ void SavePortSettings(int Chan)
 	saveAX25Param("DynamicFrack", dyn_frack[Chan]);
 	saveAX25Param("BitRecovery", recovery[Chan]);
 	saveAX25Param("NonAX25Frm", NonAX25[Chan]);
+	saveAX25Param("FullDuplex", fullduplex[Chan]);
 	saveAX25Param("MEMRecovery", MEMRecovery[Chan]);
 	saveAX25Param("IPOLL", IPOLL[Chan]);
 	saveAX25Param("MyDigiCall", MyDigiCall[Chan]);
@@ -404,7 +426,10 @@ void SavePortSettings(int Chan)
 
 void saveSettings()
 {
-	QSettings * settings = new QSettings("QtSoundModem.ini", QSettings::IniFormat);
+	if (!::settings)
+		openGlobalSettings();
+
+	QSettings * settings = new QSettings(smpConfigFile, QSettings::IniFormat);
 
 	settings->setValue("FontFamily", Font.family());
 	settings->setValue("PointSize", Font.pointSize());
@@ -484,6 +509,7 @@ void saveSettings()
 	settings->setValue("Modem/soundChannel4", soundChannel[3]);
 
 	settings->setValue("Modem/DCDThreshold", dcd_threshold);
+	settings->setValue("Mobitex/Sync", QString("0x%1").arg(hs_mobitex_sync, 8, 16, QChar('0')).toUpper().replace("0X", "0x"));
 	settings->setValue("Modem/rxOffset", rxOffset);
 
 	settings->setValue("AGWHost/Server", AGWServ);

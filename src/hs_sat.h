@@ -20,6 +20,10 @@ void hs_sat_rx_symbol(int chan, float soft);
 typedef void (*hs_sat_sink_t)(int chan, const char *tag, const unsigned char *data, int len);
 extern hs_sat_sink_t hs_sat_sink;
 
+/* Mobitex-NX (BeeSat) 32-bit sync: bit sync + frame sync, as the
+ * original's [Mobitex] Sync setting. Default 0xCCCC0EF0. */
+extern unsigned int hs_mobitex_sync;
+
 /* GOMX-1 transmits AF-GMSK: MSK on an audio subcarrier. This turns
  * a 48 kHz audio sample into an FM-discriminator (baseband) sample. */
 short hs_sat_afgmsk_discriminate(int chan, short sample);
