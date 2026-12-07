@@ -186,8 +186,10 @@ void getSettings()
 
 	onlyMixSnoop = settings->value("Init/onlyMixSnoop", 0).toBool();
 
-	strcpy(CaptureDevice, settings->value("Init/SndRXDeviceName", "hw:1,0").toString().toUtf8());
-	strcpy(PlaybackDevice, settings->value("Init/SndTXDeviceName", "hw:1,0").toString().toUtf8());
+	strncpy(CaptureDevice, settings->value("Init/SndRXDeviceName", "default").toString().toUtf8(), sizeof(CaptureDevice) - 1);
+	CaptureDevice[sizeof(CaptureDevice) - 1] = 0;
+	strncpy(PlaybackDevice, settings->value("Init/SndTXDeviceName", "default").toString().toUtf8(), sizeof(PlaybackDevice) - 1);
+	PlaybackDevice[sizeof(PlaybackDevice) - 1] = 0;
 
 	raduga = settings->value("Init/DispMode", DISP_RGB).toInt();
 

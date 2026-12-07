@@ -8,10 +8,14 @@ extern int SampleRate;
 #include <pulse/simple.h>
 #include <pulse/error.h>
 
+#include <strings.h>
 #define UNUSED(x) (void)(x)
+#define PA_MAX_DEVS 64
 
-extern char CaptureNames[16][256];
-extern char PlaybackNames[16][256];
+extern char CaptureNames[256][256];
+extern char PlaybackNames[256][256];
+extern char CaptureLabels[256][256];
+extern char PlaybackLabels[256][256];
 
 extern int PlaybackCount;
 extern int CaptureCount;
@@ -68,7 +72,9 @@ void * initPulse()
 	if (handle)
 		return handle;			// already done
 
-	handle = dlopen("libpulse.so", RTLD_LAZY);
+	handle = dlopen("libpulse.so.0", RTLD_LAZY);
+	if (!handle)
+		handle = dlopen("libpulse.so", RTLD_LAZY);
 
 	if (!handle)
 	{
@@ -92,7 +98,9 @@ void * initPulse()
 	if ((ppa_operation_unref = getModule(handle, "pa_operation_unref")) == NULL) return NULL;
 	if ((ppa_operation_get_state = getModule(handle, "pa_operation_get_state")) == NULL) return NULL;
 
-	shandle = dlopen("libpulse-simple.so", RTLD_LAZY);
+	shandle = dlopen("libpulse-simple.so.0", RTLD_LAZY);
+	if (!shandle)
+		shandle = dlopen("libpulse-simple.so", RTLD_LAZY);
 
 	if (!shandle)
 	{
@@ -173,10 +181,10 @@ void pa_sinklist_cb(pa_context *c, const pa_sink_info *l, int eol, void *userdat
 	// contents into it and we're done.  If we receive more than 16 devices,
 	// they're going to get dropped.  You could make this dynamically allocate
 	// space for the device list, but this is a simple example.
-	for (ctr = 0; ctr < 16; ctr++) {
+	for (ctr = 0; ctr < PA_MAX_DEVS; ctr++) {
 		if (!pa_devicelist[ctr].initialized) {
 			strncpy(pa_devicelist[ctr].name, l->name, 511);
-			strncpy(pa_devicelist[ctr].description, l->description, 255);
+			strncpy(pa_devicelist[ctr].description, l->description ? l->description : l->name, 255);
 			pa_devicelist[ctr].index = l->index;
 			pa_devicelist[ctr].initialized = 1;
 			break;
@@ -196,10 +204,10 @@ void pa_sourcelist_cb(pa_context *c, const pa_source_info *l, int eol, void *use
 		return;
 	}
 
-	for (ctr = 0; ctr < 16; ctr++) {
+	for (ctr = 0; ctr < PA_MAX_DEVS; ctr++) {
 		if (!pa_devicelist[ctr].initialized) {
 			strncpy(pa_devicelist[ctr].name, l->name, 511);
-			strncpy(pa_devicelist[ctr].description, l->description, 255);
+			strncpy(pa_devicelist[ctr].description, l->description ? l->description : l->name, 255);
 			pa_devicelist[ctr].index = l->index;
 			pa_devicelist[ctr].initialized = 1;
 			break;
@@ -220,8 +228,8 @@ int pa_get_devicelist(pa_devicelist_t *input, pa_devicelist_t *output) {
 	int pa_ready = 0;
 
 	// Initialize our device lists
-	memset(input, 0, sizeof(pa_devicelist_t) * 16);
-	memset(output, 0, sizeof(pa_devicelist_t) * 16);
+	memset(input, 0, sizeof(pa_devicelist_t) * PA_MAX_DEVS);
+	memset(output, 0, sizeof(pa_devicelist_t) * PA_MAX_DEVS);
 
 	// Create a mainloop API and connection to the default server
 	pa_ml = ppa_mainloop_new();
@@ -312,46 +320,115 @@ int pa_get_devicelist(pa_devicelist_t *input, pa_devicelist_t *output) {
 	}
 }
 
+static void store_pulse_label(char labels[][256], int count, const char *desc)
+{
+	int dup = 0;
+	for (int j = 0; j < count; j++)
+	{
+		if (strcmp(labels[j], desc) == 0)
+			dup++;
+	}
+	if (dup)
+		snprintf(labels[count], 256, "%s (%d)", desc, dup + 1);
+	else
+		snprintf(labels[count], 256, "%s", desc);
+}
+
+static int pulse_label_matches(const char *query, const char *label)
+{
+	/* Match case-insensitively, treating '_' and ' ' as equivalent so
+	 * names imported from original Windows soundmodem.ini match too. */
+	size_t i = 0;
+	while (query[i] && label[i])
+	{
+		unsigned char a = (unsigned char)query[i];
+		unsigned char b = (unsigned char)label[i];
+		if (a == '_') a = ' ';
+		if (b == '_') b = ' ';
+		if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+		if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
+		if (a != b)
+			return 0;
+		i++;
+	}
+	return query[i] == 0;
+}
+
+static const char *resolve_pulse_device(const char *spec, char names[][256], char labels[][256], int count)
+{
+	if (!spec || !spec[0] || strcasecmp(spec, "default") == 0)
+		return NULL;
+
+	/* Exact internal node name match */
+	for (int i = 0; i < count; i++)
+		if (strcmp(names[i], spec) == 0)
+			return names[i];
+
+	/* Exact or prefix friendly description match */
+	for (int i = 0; i < count; i++)
+		if (labels[i][0] && strcmp(labels[i], spec) == 0)
+			return names[i];
+	for (int i = 0; i < count; i++)
+		if (labels[i][0] && pulse_label_matches(spec, labels[i]))
+			return names[i];
+
+	return spec;
+}
+
 int listpulse()
 {
 	int ctr;
 	
 	PlaybackCount = 0;
 	CaptureCount = 0;
-
+	memset(PlaybackLabels, 0, sizeof(PlaybackLabels));
+	memset(CaptureLabels, 0, sizeof(CaptureLabels));
 
 	// This is where we'll store the input device list
-	pa_devicelist_t pa_input_devicelist[16];
+	pa_devicelist_t pa_input_devicelist[PA_MAX_DEVS];
 
 	// This is where we'll store the output device list
-	pa_devicelist_t pa_output_devicelist[16];
+	pa_devicelist_t pa_output_devicelist[PA_MAX_DEVS];
 
 	if (pa_get_devicelist(pa_input_devicelist, pa_output_devicelist) < 0) {
 		fprintf(stderr, "failed to get device list\n");
 		return 1;
 	}
 
+	strcpy(PlaybackNames[PlaybackCount], "default");
+	strcpy(PlaybackLabels[PlaybackCount], "Default");
+	PlaybackCount++;
+
+	strcpy(CaptureNames[CaptureCount], "default");
+	strcpy(CaptureLabels[CaptureCount], "Default");
+	CaptureCount++;
+
 	printf("Pulse Playback Devices\n\n");
 
-	for (ctr = 0; ctr < 16; ctr++)
+	for (ctr = 0; ctr < PA_MAX_DEVS; ctr++)
 	{
 		if (!pa_output_devicelist[ctr].initialized)
 			break;
 
-		printf("Name: %s\n", pa_output_devicelist[ctr].name);
-		strcpy(&PlaybackNames[PlaybackCount++][0], pa_output_devicelist[ctr].name);
-
+		printf("Name: %s (%s)\n", pa_output_devicelist[ctr].description, pa_output_devicelist[ctr].name);
+		snprintf(PlaybackNames[PlaybackCount], 256, "%s", pa_output_devicelist[ctr].name);
+		store_pulse_label(PlaybackLabels, PlaybackCount,
+			pa_output_devicelist[ctr].description[0] ? pa_output_devicelist[ctr].description : pa_output_devicelist[ctr].name);
+		PlaybackCount++;
 	}
 
 	printf("Pulse Capture Devices\n\n");
 
-	for (ctr = 0; ctr < 16; ctr++)
+	for (ctr = 0; ctr < PA_MAX_DEVS; ctr++)
 	{
 		if (!pa_input_devicelist[ctr].initialized)
 			break;
 
-		printf("Name: %s\n", pa_input_devicelist[ctr].name);
-		strcpy(&CaptureNames[CaptureCount++][0], pa_input_devicelist[ctr].name);
+		printf("Name: %s (%s)\n", pa_input_devicelist[ctr].description, pa_input_devicelist[ctr].name);
+		snprintf(CaptureNames[CaptureCount], 256, "%s", pa_input_devicelist[ctr].name);
+		store_pulse_label(CaptureLabels, CaptureCount,
+			pa_input_devicelist[ctr].description[0] ? pa_input_devicelist[ctr].description : pa_input_devicelist[ctr].name);
+		CaptureCount++;
 	}
 	return 0;
 }
@@ -365,12 +442,13 @@ pa_simple * OpenPulsePlayback(char * Server)
 	ss.channels = 2;
 	ss.rate = SampleRate;		// was hard-coded 12000, so 48K modes never worked with Pulse
 	int error;
+	const char * dev = resolve_pulse_device(Server, PlaybackNames, PlaybackLabels, PlaybackCount);
 
 
 	s = (*ppa_simple_new)(NULL,               // Use the default server.
 		"QtSM",           // Our application's name.
 		PA_STREAM_PLAYBACK,
-		Server,
+		dev,
 
 		"Playback",         // Description of our stream.
 		&ss,                // Our sample format.
@@ -395,6 +473,7 @@ pa_simple * OpenPulseCapture(char * Server)
 	ss.channels = 2;
 	ss.rate = SampleRate;		// was hard-coded 12000, so 48K modes never worked with Pulse
 	int error;
+	const char * dev = resolve_pulse_device(Server, CaptureNames, CaptureLabels, CaptureCount);
 
 	pa_buffer_attr attr;
 
@@ -408,7 +487,7 @@ pa_simple * OpenPulseCapture(char * Server)
 	s = (*ppa_simple_new)(NULL,               // Use the default server.
 		"QtSM",           // Our application's name.
 		PA_STREAM_RECORD,
-		Server,
+		dev,
 		"Capture",            // Description of our stream.
 		&ss,                // Our sample format.
 		NULL,               // Use default channel map

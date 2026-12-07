@@ -137,8 +137,8 @@ extern char LogDir[256];
 extern BOOL Loopback;
 //BOOL Loopback = TRUE;
 
-char CaptureDevice[80] = "plughw:0,0";
-char PlaybackDevice[80] = "plughw:0,0";
+char CaptureDevice[256] = "default";
+char PlaybackDevice[256] = "default";
 
 char * CaptureDevices = CaptureDevice;
 char * PlaybackDevices = CaptureDevice;
@@ -174,6 +174,8 @@ int SavedPlaybackRate;
 
 char CaptureNames[256][256] = { "" };
 char PlaybackNames[256][256] = { "" };
+char CaptureLabels[256][256] = { "" };
+char PlaybackLabels[256][256] = { "" };
 
 int PlaybackCount = 0;
 int CaptureCount = 0;
@@ -206,6 +208,11 @@ int GetOutputDeviceCollection()
 //		free(PlaybackNames);
 
 	PlaybackCount = 0;
+	memset(PlaybackLabels, 0, sizeof(PlaybackLabels));
+
+	strcpy(PlaybackNames[PlaybackCount], "default");
+	strcpy(PlaybackLabels[PlaybackCount], "Default (System / PipeWire)");
+	PlaybackCount++;
 
 	//	Get Device List  from ALSA
 	
@@ -300,10 +307,19 @@ int GetOutputDeviceCollection()
 
 			// Add device to list
 
-			sprintf(NameString, "hw:%d,%d %s(%s)", card, dev,
-				snd_pcm_info_get_name(pcminfo), snd_ctl_card_info_get_id(info));
-
-			strcpy(PlaybackNames[PlaybackCount++], NameString);
+			snprintf(NameString, sizeof(NameString), "hw:%d,%d", card, dev);
+			strcpy(PlaybackNames[PlaybackCount], NameString);
+			{
+				const char * cardName = snd_ctl_card_info_get_name(info);
+				const char * pcmName = snd_pcm_info_get_name(pcminfo);
+				if (pcmName && pcmName[0] && (!cardName || strcmp(cardName, pcmName) != 0))
+					snprintf(PlaybackLabels[PlaybackCount], sizeof(PlaybackLabels[0]), "%s - %s (hw:%d,%d)",
+						cardName ? cardName : "", pcmName, card, dev);
+				else
+					snprintf(PlaybackLabels[PlaybackCount], sizeof(PlaybackLabels[0]), "%s (hw:%d,%d)",
+						cardName ? cardName : NameString, card, dev);
+			}
+			PlaybackCount++;
 
 			snd_pcm_close(pcm);
 			pcm= NULL;
@@ -341,6 +357,11 @@ int GetInputDeviceCollection()
 	Debugprintf("Capture Devices\n");
 
 	CaptureCount = 0;
+	memset(CaptureLabels, 0, sizeof(CaptureLabels));
+
+	strcpy(CaptureNames[CaptureCount], "default");
+	strcpy(CaptureLabels[CaptureCount], "Default (System / PipeWire)");
+	CaptureCount++;
 
 	//	Get Device List  from ALSA
 	
@@ -424,12 +445,19 @@ int GetInputDeviceCollection()
 			else
 				Debugprintf("    %u..%u channels, sampling rate %u..%u Hz", min, max, ratemin, ratemax);
 
-			sprintf(NameString, "hw:%d,%d %s(%s)", card, dev,
-				snd_pcm_info_get_name(pcminfo), snd_ctl_card_info_get_id(info));
-
-//			Debugprintf("%s", NameString);
-
-			strcpy(CaptureNames[CaptureCount++], NameString);
+			snprintf(NameString, sizeof(NameString), "hw:%d,%d", card, dev);
+			strcpy(CaptureNames[CaptureCount], NameString);
+			{
+				const char * cardName = snd_ctl_card_info_get_name(info);
+				const char * pcmName = snd_pcm_info_get_name(pcminfo);
+				if (pcmName && pcmName[0] && (!cardName || strcmp(cardName, pcmName) != 0))
+					snprintf(CaptureLabels[CaptureCount], sizeof(CaptureLabels[0]), "%s - %s (hw:%d,%d)",
+						cardName ? cardName : "", pcmName, card, dev);
+				else
+					snprintf(CaptureLabels[CaptureCount], sizeof(CaptureLabels[0]), "%s (hw:%d,%d)",
+						cardName ? cardName : NameString, card, dev);
+			}
+			CaptureCount++;
 
 			snd_pcm_close(pcm);
 			pcm= NULL;
@@ -1398,6 +1426,8 @@ int gethints()
 
 	PlaybackCount = 0;
 	CaptureCount = 0;
+	memset(PlaybackLabels, 0, sizeof(PlaybackLabels));
+	memset(CaptureLabels, 0, sizeof(CaptureLabels));
 
 	err = snd_device_name_hint(-1, iface, &hints);
 

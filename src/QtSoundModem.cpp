@@ -100,6 +100,8 @@ extern "C" int PlayBackIndex;
 
 extern "C" char CaptureNames[256][256];
 extern "C" char PlaybackNames[256][256];
+extern "C" char CaptureLabels[256][256];
+extern "C" char PlaybackLabels[256][256];
 
 extern "C" int SoundMode;
 extern "C" bool onlyMixSnoop;
@@ -2290,6 +2292,82 @@ bool myResize::eventFilter(QObject *obj, QEvent *event)
 	return QObject::eventFilter(obj, event);
 }
 
+static void populateDeviceCombo(QComboBox *box, char names[][256], char labels[][256], int count, const char *currentDev)
+{
+	int maxPopupW = box->width();
+	QFontMetrics fm(box->font());
+
+	for (int i = 0; i < count; i++)
+	{
+		QString id = QString::fromUtf8(names[i]);
+		QString label = labels[i][0] ? QString::fromUtf8(labels[i]) : id;
+
+		box->addItem(label, id);
+		if (label != id)
+			box->setItemData(i, QString("%1\n(%2)").arg(label, id), Qt::ToolTipRole);
+		else
+			box->setItemData(i, id, Qt::ToolTipRole);
+
+		int w = fm.horizontalAdvance(label) + 36;
+		if (w > maxPopupW)
+			maxPopupW = w;
+	}
+
+	QString cur = QString::fromUtf8(currentDev ? currentDev : "").trimmed();
+	QString curHead = cur.section(' ', 0, 0);
+	QString curNorm = QString(cur).replace('_', ' ');
+	int match = -1;
+
+	for (int i = 0; i < box->count() && match == -1; i++)
+		if (box->itemData(i).toString().compare(cur, Qt::CaseInsensitive) == 0)
+			match = i;
+
+	if (match == -1 && !curHead.isEmpty())
+	{
+		for (int i = 0; i < box->count() && match == -1; i++)
+			if (box->itemData(i).toString().compare(curHead, Qt::CaseInsensitive) == 0)
+				match = i;
+	}
+
+	if (match == -1 && !cur.isEmpty())
+	{
+		for (int i = 0; i < box->count() && match == -1; i++)
+		{
+			QString lbl = box->itemText(i);
+			if (lbl.compare(curNorm, Qt::CaseInsensitive) == 0 ||
+				lbl.startsWith(curNorm, Qt::CaseInsensitive) ||
+				lbl.contains(cur, Qt::CaseInsensitive))
+				match = i;
+		}
+	}
+
+	if (match == -1 && !cur.isEmpty())
+	{
+		box->addItem(cur, cur);
+		match = box->count() - 1;
+	}
+
+	if (match >= 0)
+		box->setCurrentIndex(match);
+
+	if (box->view())
+		box->view()->setMinimumWidth(qMin(maxPopupW, 700));
+}
+
+static QString selectedDeviceId(QComboBox *box)
+{
+	int idx = box->currentIndex();
+	QString text = box->currentText();
+
+	if (idx >= 0 && text == box->itemText(idx))
+	{
+		QVariant data = box->itemData(idx);
+		if (data.isValid() && !data.toString().isEmpty())
+			return data.toString();
+	}
+	return text;
+}
+
 void QtSoundModem::doDevices()
 {
 	char valChar[10];
@@ -2345,7 +2423,7 @@ void QtSoundModem::doDevices()
 
 	if (SoundMode == 0)
 		Dev->ALSA->setChecked(1);
-	else if (SoundMode == 2)
+	else if (SoundMode == 3)
 		Dev->UDP->setChecked(1);
 #else
 	if (SoundMode == 0)
@@ -2357,7 +2435,7 @@ void QtSoundModem::doDevices()
 		Dev->OSS->setChecked(1);
 	else if (SoundMode == 2)
 		Dev->PULSE->setChecked(1);
-	else if (SoundMode == 2)
+	else if (SoundMode == 3)
 		Dev->UDP->setChecked(1);
 #endif
 
@@ -2369,35 +2447,8 @@ void QtSoundModem::doDevices()
 	connect(Dev->UDP, SIGNAL(toggled(bool)), this, SLOT(SoundModeChanged(bool)));
 	connect(Dev->onlyMixSnoop, SIGNAL(toggled(bool)), this, SLOT(SoundModeChanged(bool)));
 
-	for (i = 0; i < PlaybackCount; i++)
-		Dev->outputDevice->addItem(&PlaybackNames[i][0]);
-
-	i = Dev->outputDevice->findText(PlaybackDevice, Qt::MatchContains);
-
-
-	if (i == -1)
-	{
-		// Add device to list
-
-		Dev->outputDevice->addItem(PlaybackDevice);
-		i = Dev->outputDevice->findText(PlaybackDevice, Qt::MatchContains);
-	}
-
-	Dev->outputDevice->setCurrentIndex(i);
-
-	for (i = 0; i < CaptureCount; i++)
-		Dev->inputDevice->addItem(&CaptureNames[i][0]);
-
-	i = Dev->inputDevice->findText(CaptureDevice, Qt::MatchContains);
-
-	if (i == -1)
-	{
-		// Add device to list
-
-		Dev->inputDevice->addItem(CaptureDevice);
-		i = Dev->inputDevice->findText(CaptureDevice, Qt::MatchContains);
-	}
-	Dev->inputDevice->setCurrentIndex(i);
+	populateDeviceCombo(Dev->outputDevice, PlaybackNames, PlaybackLabels, PlaybackCount, PlaybackDevice);
+	populateDeviceCombo(Dev->inputDevice, CaptureNames, CaptureLabels, CaptureCount, CaptureDevice);
 
 	Dev->txLatency->setText(QString::number(txLatency));
 
@@ -2622,9 +2673,11 @@ void QtSoundModem::deviceaccept()
 
 	}
 
-	if (strcmp(CaptureDevice, Q.toString().toUtf8()) != 0)
+	QByteArray capUtf8 = selectedDeviceId(Dev->inputDevice).toUtf8();
+	if (strcmp(CaptureDevice, capUtf8.constData()) != 0)
 	{
-		strcpy(CaptureDevice, Q.toString().toUtf8());
+		strncpy(CaptureDevice, capUtf8.constData(), sizeof(CaptureDevice) - 1);
+		CaptureDevice[sizeof(CaptureDevice) - 1] = 0;
 		cardChanged = 1;
 	}
 
@@ -2636,11 +2689,11 @@ void QtSoundModem::deviceaccept()
 
 	CaptureIndex = Dev->inputDevice->currentIndex();
 
-	Q = Dev->outputDevice->currentText();
-
-	if (strcmp(PlaybackDevice, Q.toString().toUtf8()) != 0)
+	QByteArray playUtf8 = selectedDeviceId(Dev->outputDevice).toUtf8();
+	if (strcmp(PlaybackDevice, playUtf8.constData()) != 0)
 	{
-		strcpy(PlaybackDevice, Q.toString().toUtf8());
+		strncpy(PlaybackDevice, playUtf8.constData(), sizeof(PlaybackDevice) - 1);
+		PlaybackDevice[sizeof(PlaybackDevice) - 1] = 0;
 		cardChanged = 1;
 	}
 
@@ -4071,6 +4124,7 @@ void QtSoundModem::StartWatchdog()
  void QtSoundModem::GetAudioDevices()
  {
 	 CaptureCount = 0;
+	 memset(CaptureLabels, 0, sizeof(CaptureLabels));
 	 Debugprintf("Capture Devices:");
 
 	 for (int i = 0; i < inputDevices.count(); ++i)
@@ -4094,6 +4148,7 @@ void QtSoundModem::StartWatchdog()
 	 }
 
 	 PlaybackCount = 0;
+	 memset(PlaybackLabels, 0, sizeof(PlaybackLabels));
 	 Debugprintf("Playback Devices:");
 
 	 for (int i = 0; i < outputDevices.count(); ++i)

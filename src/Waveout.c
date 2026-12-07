@@ -78,8 +78,8 @@ int stdinMode = 0;
 BOOL Loopback = FALSE;
 //BOOL Loopback = TRUE;
 
-char CaptureDevice[80] = "real"; //"2";
-char PlaybackDevice[80] = "real"; //"1";
+char CaptureDevice[256] = "real"; //"2";
+char PlaybackDevice[256] = "real"; //"1";
 
 int CaptureIndex = -1;		// Card number
 PlayBackIndex = -1;
@@ -99,6 +99,8 @@ int PlaybackCount = 0;
 
 char CaptureNames[256][256]= {""};
 char PlaybackNames[256][256]= {""};
+char CaptureLabels[256][256]= {""};
+char PlaybackLabels[256][256]= {""};
 
 int txLatency;
 
