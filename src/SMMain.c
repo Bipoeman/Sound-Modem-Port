@@ -21,6 +21,7 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 // UZ7HO Soundmodem Port by John Wiseman G8BPQ
 
 #include "UZ7HOStuff.h"
+#include "resample.h"
 #include "fftw3.h"
 #include <time.h>
 #include "ecc.h"				// RS Constants
@@ -202,39 +203,47 @@ void SampleSink(int LR, short Sample)
 #ifdef TEENSY	
 		int work = Sample;
 		DMABuffer[Number++] = (work + 32768) >> 4; // 12 bit left justify
-#else
-	if (SCO)			// Single Channel Output - same to both L and R
-	{
-		DMABuffer[2 * Number] = Sample;
-		DMABuffer[1 + 2 * Number] = Sample;
-	}
-	else
-	{
-		if (LR)				// Right
+
+		if (Number >= SendSize)
 		{
-			DMABuffer[1 + 2 * Number] = Sample;
+			DMABuffer = SendtoCard(DMABuffer, SendSize);
+			Number = 0;
+		}
+#else
+	short frames[RS_FACTOR];
+	int nframes = 1, f;
+
+	frames[0] = Sample;
+
+	if (using48000)
+	{
+		// Upsample 12K to 48K with a proper interpolation filter. Upstream
+		// duplicated samples but wrote only 2 of every 4 stereo frames and
+		// copied the left sample into the right channel.
+
+		rs_interpolate4(SCO ? 0 : (LR ? 1 : 0), Sample, frames);
+		nframes = RS_FACTOR;
+	}
+
+	for (f = 0; f < nframes; f++)
+	{
+		if (SCO)			// Single Channel Output - same to both L and R
+		{
+			DMABuffer[2 * Number] = frames[f];
+			DMABuffer[1 + 2 * Number] = frames[f];
+		}
+		else if (LR)		// Right
+		{
+			DMABuffer[1 + 2 * Number] = frames[f];
 			DMABuffer[2 * Number] = 0;
 		}
 		else
 		{
-			DMABuffer[2 * Number] = Sample;
+			DMABuffer[2 * Number] = frames[f];
 			DMABuffer[1 + 2 * Number] = 0;
 		}
-	}
-	if (using48000)
-	{
-		// Need to upsample to 48K. Try just duplicating sample
+		Number++;
 
-		uint16_t * ptr = &DMABuffer[2 * Number];
-
-		*(&ptr[1]) = *(ptr);
-		*(&ptr[2]) = *(ptr);
-		*(&ptr[3]) = *(ptr);
-
-		Number += 3;
-	}
-	Number++;
-#endif
 		if (Number >= SendSize)
 		{
 			// send this buffer to sound interface
@@ -242,7 +251,9 @@ void SampleSink(int LR, short Sample)
 			DMABuffer = SendtoCard(DMABuffer, SendSize);
 			Number = 0;
 		}
-	
+	}
+#endif
+
 
 //	Last120[Last120Put++] = Sample;
 

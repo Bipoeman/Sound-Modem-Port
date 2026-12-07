@@ -24,6 +24,7 @@ typedef struct TStringList_T
 #include <ctype.h>
 #include <stdlib.h>
 #include "dw9600.h"
+#include "hs_modes.h"
 
 #define stringAdd(s1, s2, c) mystringAdd(s1, s2, c, __FILE__, __LINE__)
 
@@ -3953,49 +3954,61 @@ extern int was_init[4];
 extern short rx_baudrate[5];
 extern unsigned char  modem_mode[5];
 
+static int dw_upsample[4] = { 1, 1, 1, 1 };
+
 void dw9600ProcessSample(int snd_ch, short Sample)
 {
-	demod_9600_process_sample(snd_ch, Sample, 1, &D[snd_ch]);
+	demod_9600_process_sample(snd_ch, Sample, dw_upsample[snd_ch], &D[snd_ch]);
+}
+
+/* Set TX bit timing for one channel at 48 kHz. Upstream did this once, in
+ * gen_tone_init, and only for channels A/B, so changing G3RUH speed at
+ * runtime kept the old bit rate and channels C/D had no timing at all. */
+static void dw_set_tx_timing(int chan, int baud)
+{
+	ticks_per_sample[chan] = (int)((TICKS_PER_CYCLE / 48000.0) + 0.5);
+	ticks_per_bit[chan] = (int)((TICKS_PER_CYCLE / (double)baud) + 0.5);
+	f1_change_per_sample[chan] = (int)(((double)baud * 0.5 * TICKS_PER_CYCLE / 48000.0) + 0.5);
+	tone_phase[chan] = 0;
+	bit_len_acc[chan] = 0;
+	lfsr[chan] = 0;
+	prev_dat[chan] = 0;
+}
+
+/* Initialise a 48 kHz baseband channel (G3RUH and the other HS SoundModem
+ * modes) for the given bit rate. upsample is the demodulator's internal
+ * upsampling factor (1..4), needed when samples per bit is small. */
+void init_HS(int snd_ch, int baud, int upsample, int framing)
+{
+	modem_mode[snd_ch] = MODE_RUH;
+	tx_bitrate[snd_ch] = rx_baudrate[snd_ch] = baud;
+	dw_upsample[snd_ch] = upsample;
+	hs_framing[snd_ch] = (hs_framing_t)framing;
+
+	if (was_init[snd_ch] == 0)
+	{
+		hdlc_rec_init(&pa[snd_ch]);
+		gen_tone_init(&pa[snd_ch], 100, 0);		// sine table etc.
+		was_init[snd_ch] = 1;
+	}
+
+	dw_set_tx_timing(snd_ch, baud);
+
+	demod_9600_init(2,
+		48000,
+		upsample,
+		baud,
+		&D[snd_ch]);
 }
 
 void init_RUH48(int snd_ch)
 {
-	modem_mode[snd_ch] = MODE_RUH;
-	tx_bitrate[snd_ch] = rx_baudrate[snd_ch] = 4800;
-
-	if (was_init[snd_ch] == 0)
-	{
-		hdlc_rec_init(&pa[snd_ch]);
-		gen_tone_init(&pa[snd_ch], 100, 0);
-		was_init[snd_ch] = 1;
-	}
-
-	demod_9600_init(2,
-		48000,
-		1, //upsample
-		4800,
-		&D[snd_ch]);
-
+	init_HS(snd_ch, 4800, 1, HS_FRAMING_G3RUH);
 }
 
 void init_RUH96(int snd_ch)
 {
-	modem_mode[snd_ch] = MODE_RUH;
-	tx_bitrate[snd_ch] =  rx_baudrate[snd_ch] = 9600;
-
-	if (was_init[snd_ch] == 0)
-	{
-		hdlc_rec_init(&pa[snd_ch]);
-		gen_tone_init(&pa[snd_ch], 100, 0);
-		was_init[snd_ch];
-	}
-
-	demod_9600_init(2,
-		48000,
-		1, //upsample
-		9600,
-		&D[snd_ch]);
-
+	init_HS(snd_ch, 9600, 1, HS_FRAMING_G3RUH);
 }
 
 

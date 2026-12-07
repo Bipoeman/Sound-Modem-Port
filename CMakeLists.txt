@@ -1,0 +1,88 @@
+cmake_minimum_required(VERSION 3.16)
+project(SoundModemPort VERSION 0.1.0 LANGUAGES C CXX)
+
+# Unified port of UZ7HO SoundModem 1.14 + High-Speed SoundModem 0.27,
+# based on G8BPQ's QtSoundModem (GPL-3.0-or-later).
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
+
+option(SMP_BUILD_TESTS "Build modem loopback tests" ON)
+
+# Upstream audio code uses the Qt 5 QAudioDeviceInfo API, so Qt 5.15 is required.
+find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Widgets Network SerialPort Multimedia)
+
+# FFTW3 single precision: pkg-config on Linux, CMake config (vcpkg) on Windows.
+find_package(FFTW3f CONFIG QUIET)
+if(NOT FFTW3f_FOUND)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
+endif()
+
+add_subdirectory(third_party/libfec)
+
+set(SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+# Modem/DSP core shared by all platforms (no platform audio backend).
+set(CORE_SOURCES
+  ax25.c ax25_agw.c ax25_demod.c ax25_fec.c ax25_l2.c ax25_mod.c
+  berlekamp.c galois.c rs.c RSUnit.c il2p.c dw9600.c
+  kiss_mode.c rsid.c SMMain.c sm_main.c UZ7HOUtils.c
+  ARDOPC.c ardopSampleArrays.c pktARDOP.c ofdm.c Modulate.c SoundInput.c
+  BusyDetect.c
+  modes_names.c hs_modes.c resample.c
+)
+
+set(GUI_SOURCES
+  main.cpp QtSoundModem.cpp QtSoundModem.h Config.cpp ShowFilter.cpp
+  tcpCode.cpp tcpCode.h 6pack.cpp
+  QtSoundModem.ui ModemDialog.ui devicesDialog.ui filterWindow.ui calibrateDialog.ui
+  QtSoundModem.qrc
+)
+
+if(WIN32)
+  set(PLATFORM_SOURCES Waveout.c hid.c QtSoundModem.rc)
+else()
+  set(PLATFORM_SOURCES ALSASound.c pulse.c audio.c Linux.c)
+endif()
+
+set(ALL_SOURCES ${CORE_SOURCES} ${GUI_SOURCES} ${PLATFORM_SOURCES})
+list(TRANSFORM ALL_SOURCES PREPEND ${SRC_DIR}/)
+
+add_executable(soundmodem WIN32 ${ALL_SOURCES})
+target_include_directories(soundmodem PRIVATE ${SRC_DIR})
+target_link_libraries(soundmodem PRIVATE
+  Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::SerialPort Qt5::Multimedia
+  smp_fec)
+
+if(TARGET FFTW3::fftw3f)
+  target_link_libraries(soundmodem PRIVATE FFTW3::fftw3f)
+else()
+  target_link_libraries(soundmodem PRIVATE PkgConfig::FFTW3F)
+endif()
+
+if(WIN32)
+  target_compile_definitions(soundmodem PRIVATE
+    WIN32 _WINDOWS UNICODE _UNICODE _ENABLE_EXTENDED_ALIGNED_STORAGE
+    _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+  target_link_libraries(soundmodem PRIVATE winmm setupapi ws2_32 shell32)
+else()
+  find_package(ALSA REQUIRED)
+  target_link_libraries(soundmodem PRIVATE ALSA::ALSA ${CMAKE_DL_LIBS} m pthread)
+endif()
+
+# Legacy C code: silence noisy warnings rather than patching upstream style.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(soundmodem PRIVATE
+    $<$<COMPILE_LANGUAGE:C>:-fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types>)
+endif()
+
+install(TARGETS soundmodem RUNTIME DESTINATION bin)
+
+if(SMP_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()

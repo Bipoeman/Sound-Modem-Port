@@ -646,7 +646,8 @@ extern int SendSize;
 #define DEBUG_SOUND 8
 #define IS_LAST TRUE
 #define IS_NOT_LAST FALSE
-#define modes_count 20
+#define modes_count 37
+#define MODE_NAME_LEN 24		// Longest is "GMSK BeeSat2/4 4800bd"
 #define SPEED_300 0
 #define SPEED_1200 1
 #define SPEED_600 2
@@ -667,6 +668,26 @@ extern int SendSize;
 #define SPEED_8PSK300 17
 #define SPEED_RUH48 18
 #define SPEED_RUH96 19
+
+// High-speed modes from UZ7HO HS SoundModem 0.27 (see hs_modes.c).
+// IDs continue after upstream's so existing QtSoundModem ini files keep meaning.
+#define SPEED_RUH24 20
+#define SPEED_RUH192 21
+#define SPEED_MAN1200 22
+#define SPEED_MAN2400 23
+#define SPEED_MAN3600 24
+#define SPEED_MAN4800 25
+#define SPEED_MAN7200 26
+#define SPEED_HAPN4800 27
+#define SPEED_BEESAT4800 28
+#define SPEED_GOMX3_19200 29
+#define SPEED_AAUSAT4_9600 30
+#define SPEED_LILACSAT2_4800 31
+#define SPEED_GOMX1_4800 32
+#define SPEED_GOMX1_2400 33
+#define SPEED_AAUSAT4_2400 34
+#define SPEED_GOMX3_4800 35
+#define SPEED_GOMX3_9600 36
 
 #define MODE_FSK 0
 #define MODE_BPSK 1
@@ -1202,4 +1223,4 @@ string * mystringAdd(string * Msg, UCHAR * Chars, int Count, const char * FILE, 
 
 #ifdef __cplusplus
 }
-#endif
+#endif

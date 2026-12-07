@@ -1,0 +1,32 @@
+SoundModem Port
+===============
+
+A cross-platform (Linux/Windows) sound-card packet modem that combines the
+functionality of UZ7HO SoundModem 1.14 and UZ7HO High-Speed SoundModem 0.27
+in a single application.
+
+This program is free software, licensed under the GNU General Public License
+version 3 or later (see LICENSE).
+
+Third-party code and credits
+----------------------------
+
+* QtSoundModem by John Wiseman, G8BPQ - GPL-3.0-or-later.
+  Imported from https://github.com/g8bpq/QtSoundModem
+  commit 9cd2735bc97000fb2d46de2a8ee8cfaa0580a34b (version 0.0.0.76).
+  QtSoundModem is itself a port of SoundModem by Andrei Kopanchuk, UZ7HO.
+
+* SoundModem and High-Speed SoundModem by Andrei Kopanchuk, UZ7HO.
+  The original Windows programs are closed-source freeware. No code was
+  decompiled from them; they were used only as a behavioural reference
+  (mode lists, configuration keys, interoperability testing).
+
+* Dire Wolf by John Langner, WB2OSZ - GPL-2.0-or-later.
+  G3RUH 9600 demodulator (src/dw9600.c) and IL2P (src/il2p.c), via QtSoundModem.
+
+* libfec by Phil Karn, KA9Q - LGPL-2.1 (third_party/libfec/COPYING.LGPL).
+  Portable subset: K=7 r=1/2 Viterbi decoder and Reed-Solomon codec.
+  Imported from https://github.com/quiet/libfec
+  commit 9750ca0a6d0a786b506e44692776b541f90daa91.
+  fec.h, smp_fec.c and ccsds_tal.h are new portable replacements for the
+  original x86/SIMD-specific parts.

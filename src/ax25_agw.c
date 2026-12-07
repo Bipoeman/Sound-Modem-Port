@@ -21,8 +21,9 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 // UZ7HO Soundmodem Port by John Wiseman G8BPQ
 
 #include "UZ7HOStuff.h"
+#include "hs_modes.h"
 
-extern char modes_name[modes_count][21];
+extern char modes_name[modes_count][MODE_NAME_LEN];
 extern int RSID_SABM[4];
 extern int RSID_UI[4];
 extern int RSID_SetModem[4];
@@ -586,7 +587,7 @@ void on_AGW_Gs_frame(AGWUser * AGW, struct AGWHeader * Frame, Byte * Data)
 			if (strlen(&Data[4]) < 3)
 			{
 				n = atoi(&Data[4]);
-				if (n < modes_count)
+				if (n >= 0 && n < modes_count && hs_speed_available(n))
 				{
 					speed[Frame->Port] = n;
 					refreshModems = 1;
@@ -594,9 +595,17 @@ void on_AGW_Gs_frame(AGWUser * AGW, struct AGWHeader * Frame, Byte * Data)
 			}
 			else
 			{
+				const char * wanted = &Data[4];
+
+				// Names used by QtSoundModem before G3RUH modes were renamed
+				if (strcmp(wanted, "RUH 4800(DW)") == 0)
+					wanted = modes_name[SPEED_RUH48];
+				else if (strcmp(wanted, "RUH 9600(DW)") == 0)
+					wanted = modes_name[SPEED_RUH96];
+
 				for (n = 0; n < modes_count; n++)
 				{
-					if (strcmp(modes_name[n], &Data[4]) == 0)
+					if (strcmp(modes_name[n], wanted) == 0 && hs_speed_available(n))
 					{
 						// Found it
 

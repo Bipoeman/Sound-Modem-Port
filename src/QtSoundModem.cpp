@@ -50,6 +50,8 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 #include <QFile>
 
 #include "UZ7HOStuff.h"
+#include "hs_modes.h"
+#include "resample.h"
 
 #include <time.h>
 
@@ -82,7 +84,7 @@ void DrawModemFreqRange();
 
 extern "C" void CloseSound();
 extern "C" void GetSoundDevices();
-extern "C" char modes_name[modes_count][21];
+extern "C" char modes_name[modes_count][MODE_NAME_LEN];
 extern "C" int speed[5];
 extern "C" int KISSPort;
 extern "C" short rx_freq[5];
@@ -625,7 +627,7 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 
 	for (int i = 0; i < 4; i++)
 	{
-		if (soundChannel[i] && (speed[i] == SPEED_RUH48 || speed[i] == SPEED_RUH96))
+		if (soundChannel[i] && hs_speed_needs_48k(speed[i]))
 		{
 			using48000 = 1;			// Set if using 48K sample rate (ie RUH Modem active)
 			ReceiveSize = 2048;
@@ -675,6 +677,19 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 		ui.modeB->addItem(modes_name[i]);
 		ui.modeC->addItem(modes_name[i]);
 		ui.modeD->addItem(modes_name[i]);
+
+		if (!hs_speed_available(i))
+		{
+			// Listed for completeness but framing not implemented yet
+			QComboBox * boxes[4] = { ui.modeA, ui.modeB, ui.modeC, ui.modeD };
+
+			for (QComboBox * box : boxes)
+			{
+				QStandardItemModel * model = qobject_cast<QStandardItemModel *>(box->model());
+				if (model)
+					model->item(i)->setEnabled(false);
+			}
+		}
 	}
 
 	// Set up Menus
@@ -1126,7 +1141,7 @@ void CheckforChanges(int Mode, int OldMode)
 
 	for (int i = 0; i < 4; i++)
 	{
-		if (soundChannel[i] && (speed[i] == SPEED_RUH48 || speed[i] == SPEED_RUH96))
+		if (soundChannel[i] && hs_speed_needs_48k(speed[i]))
 		{
 			using48000 = 1;			// Set if using 48K sample rate (ie RUH Modem active)
 			ReceiveSize = 2048;
@@ -1136,6 +1151,7 @@ void CheckforChanges(int Mode, int OldMode)
 
 	if (using48000 != old48000)
 	{
+		rs_reset();				// 12K <-> 48K resampler filter state
 		InitSound(1);
 	}
 }

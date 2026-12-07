@@ -22,6 +22,8 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 // UZ7HO Soundmodem Port by John Wiseman G8BPQ
 
 #include "UZ7HOStuff.h"
+#include "resample.h"
+#include "hs_modes.h"
 
 void make_core_BPF(UCHAR snd_ch, short freq, short width);
 void make_core_TXBPF(UCHAR snd_ch, float freq, float width);
@@ -30,6 +32,7 @@ void make_core_LPF(UCHAR snd_ch, short width);
 void dw9600ProcessSample(int snd_ch, short Sample);
 void init_RUH48(int snd_ch);
 void init_RUH96(int snd_ch);
+void init_HS(int snd_ch, int baud, int upsample, int framing);
 void CheckPSKWindows();
 void Demodulator(int snd_ch, int rcvr_nr, float * src_buf, int last, int xcenter);
 void sendSamplestoUDP(short * Samples, int nSamples, int Port);
@@ -42,14 +45,7 @@ void decode_frame(Byte * frame, int len, Byte * path, string * data, Byte * pid,
 void get_monitor_path(Byte * path, char * mycall, char * corrcall, char * digi);
 void ProcessRXFrames(int snd_ch);
 
-char modes_name[modes_count][21] =
-{
-	"AFSK AX.25 300bd","AFSK AX.25 1200bd","AFSK AX.25 600bd","AFSK AX.25 2400bd",
-	"BPSK AX.25 1200bd","BPSK AX.25 600bd","BPSK AX.25 300bd","BPSK AX.25 2400bd",
-	"QPSK AX.25 4800bd","QPSK AX.25 3600bd","QPSK AX.25 2400bd","BPSK FEC 4x100bd",
-	"QPSK V26A 2400bps","8PSK V27 4800bps","QPSK V26B 2400bps", "Not Available",
-	"QPSK V26A 600bps", "8PSK 900bps", "RUH 4800(DW)", "RUH 9600(DW)"
-};
+// modes_name[] moved to modes_names.c (shared with tests)
 
 typedef struct wavehdr_tag {
 	unsigned short *  lpData;   /* pointer to locked data buffer */
@@ -681,6 +677,15 @@ void init_speed(int snd_ch)
 		init_RUH96(snd_ch);
 		break;
 
+	default:
+	{
+		// Other high-speed (48 kHz baseband) modes from HS SoundModem
+		const hs_mode_t * hs = hs_mode_for_speed(speed[snd_ch]);
+
+		if (hs)
+			init_HS(snd_ch, hs->baud, hs->upsample, hs->framing);
+		break;
+	}
 	}
 
 	//QPSK_SM: begin move(#0#1#2#3, tx[0], 4); move(#0#32#64#96, rx[0], 4); end;
@@ -990,20 +995,10 @@ void BufferFull(short * Samples, int nSamples)			// These are Stereo Samples
 
 		if (using48000)
 		{
-			i1 = 0;
-			j = 0;
+			//	Downsample 48K to 12K for the standard modems, with an
+			//	anti-alias filter (was: keep every 4th sample, unfiltered).
 
-			//	Need to downsample 48K to 12K
-			//	Try just skipping 3 samples	
-
-			nSamples /= 4;
-
-			for (i = 0; i < nSamples; i++)
-			{
-				Samples[j++] = Samples[i1];
-				Samples[j++] = Samples[i1 + 1];
-				i1 += 8;
-			}
+			nSamples = rs_decimate4_stereo(Samples, nSamples);
 		}
 
 		i1 = 0;

@@ -1,0 +1,13 @@
+/build*/
+/out/
+*.o
+*.obj
+*.user
+*.bak
+*.aps
+.vs/
+.vscode/
+CMakeUserPresets.json
+vcpkg_installed/
+# Reference binaries are kept locally only, never committed/shipped.
+/original/

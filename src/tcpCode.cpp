@@ -412,7 +412,7 @@ extern "C" void SendMgmtPTT(int snd_ch, int PTTState)
 
 
 extern "C" char * strlop(char * buf, char delim);
-extern "C" char modes_name[modes_count][21];
+extern "C" char modes_name[modes_count][MODE_NAME_LEN];
 extern "C" int speed[5];
 
 #ifndef WIN32

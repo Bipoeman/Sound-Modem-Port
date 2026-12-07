@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SoundModem
+GenericName=Packet Radio Sound Modem
+Comment=AFSK/PSK and high-speed FSK/GMSK packet modem (UZ7HO SoundModem + HS SoundModem)
+Exec=soundmodem
+Icon=soundmodem
+Terminal=false
+Categories=HamRadio;Network;
