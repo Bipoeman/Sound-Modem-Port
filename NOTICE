@@ -43,3 +43,13 @@ tests/vectors/sat/*.wav are satellite recordings by Daniel Estevez, EA4GPZ,
 from https://github.com/daniestevez/satellite-recordings (The Unlicense).
 tests/vectors/sat/*.uz7ho_output.hex are the frames UZ7HO High-Speed
 SoundModem 0.27 output when those recordings were played into it.
+
+Contributors
+------------
+
+* Bipoe (project author)
+* Claude (Anthropic) — initial port, high-speed modes, satellite deframers,
+  resampler, CI workflow, and test vectors
+* Antigravity (Google DeepMind) — per-channel FullDuplex, settings import
+  and CLI polish, UI layout fixes, PipeWire/PulseAudio/ALSA device listing
+  improvements, and test coverage

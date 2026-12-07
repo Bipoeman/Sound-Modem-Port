@@ -7,7 +7,7 @@ e.g. A = AFSK 1200 and B = G3RUH 9600 at the same time. It keeps the AGW
 (default 8000) and KISS (default 8100) host interfaces.
 
 Based on [QtSoundModem](https://github.com/g8bpq/QtSoundModem) by G8BPQ.
-See `NOTICE` for credits. GPL-3.0-or-later.
+See `NOTICE` for credits and contributors. GPL-3.0-or-later.
 
 ## Modes
 
