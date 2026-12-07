@@ -58,6 +58,27 @@ static void test_rs_ccsds(int pad)
 	CHECK(r == 16 && memcmp(block, orig, len) == 0, msg);
 }
 
+static void test_rs_conventional(int pad)
+{
+	unsigned char block[255], orig[255];
+	int k = 223 - pad, len = 255 - pad, i, r;
+	char msg[96];
+
+	for (i = 0; i < k; i++) block[i] = (unsigned char)rnd();
+	encode_rs_8(block, block + k, pad);
+	memcpy(orig, block, len);
+	for (i = 0; i < 16; i++) block[(i * 7) % len] ^= (unsigned char)(1 + rnd() % 255);
+	r = decode_rs_8(block, NULL, 0, pad);
+	snprintf(msg, sizeof msg, "RS conventional pad=%d: corrects 16 byte errors (r=%d)", pad, r);
+	CHECK(r == 16 && memcmp(block, orig, len) == 0, msg);
+
+	/* Must differ from the dual-basis code: a dual-basis codeword is not
+	 * a valid conventional one. */
+	for (i = 0; i < k; i++) block[i] = orig[i];
+	encode_rs_ccsds(block, block + k, pad);
+	CHECK(memcmp(block + k, orig + k, 32) != 0, "conventional and dual-basis parity differ");
+}
+
 static void test_pn(void)
 {
 	static const unsigned char want[16] = { 0xFF, 0x48, 0x0E, 0xC0, 0x9A, 0x0D, 0x70, 0xBC,
@@ -81,6 +102,8 @@ int main(void)
 	test_viterbi();
 	test_rs_ccsds(0);
 	test_rs_ccsds(128);
+	test_rs_conventional(0);
+	test_rs_conventional(131);
 	test_pn();
 	printf("%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);
 	return failures ? 1 : 0;

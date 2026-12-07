@@ -1,0 +1,12 @@
+# Satellite test vectors
+
+* `aausat_4.wav`, `gomx_1.wav`, `gomx_3.wav`: recordings from
+  <https://github.com/daniestevez/satellite-recordings> by Daniel Estévez
+  (The Unlicense), 48 kHz mono FM-discriminator audio.
+* `*.uz7ho_output.hex`: the frames UZ7HO High-Speed SoundModem 0.27 sent to
+  its KISS port (one payload per line) when each recording was played into
+  it in the matching mode (AAUSAT4 2400, GOMX1 4800, GOMX3 19200).
+
+The port's decoder must reproduce those payloads byte for byte. For
+`gomx_3.wav` the original decodes 11 frames and the port 10: the last frame
+in the recording has bit errors our receiver does not correct.

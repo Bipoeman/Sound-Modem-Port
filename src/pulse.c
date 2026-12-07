@@ -2,6 +2,7 @@
 
 
 #include <stdio.h>
+extern int SampleRate;
 #include <string.h>
 #include <pulse/pulseaudio.h>
 #include <pulse/simple.h>
@@ -362,7 +363,7 @@ pa_simple * OpenPulsePlayback(char * Server)
 	pa_sample_spec ss;
 	ss.format = PA_SAMPLE_S16NE;
 	ss.channels = 2;
-	ss.rate = 12000;
+	ss.rate = SampleRate;		// was hard-coded 12000, so 48K modes never worked with Pulse
 	int error;
 
 
@@ -392,7 +393,7 @@ pa_simple * OpenPulseCapture(char * Server)
 	pa_sample_spec ss;
 	ss.format = PA_SAMPLE_S16NE;
 	ss.channels = 2;
-	ss.rate = 12000;
+	ss.rate = SampleRate;		// was hard-coded 12000, so 48K modes never worked with Pulse
 	int error;
 
 	pa_buffer_attr attr;

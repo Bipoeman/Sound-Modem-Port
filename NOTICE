@@ -38,3 +38,8 @@ tests/vectors/uz7ho_hs027_*.wav are audio recordings of UZ7HO High-Speed
 SoundModem 0.27 transmitting a test frame chosen by us (APRS<-N0CALL-1
 "TEST 0123456789 the quick brown fox"), captured from a null audio sink.
 They are used only to check that this port decodes the original's signals.
+
+tests/vectors/sat/*.wav are satellite recordings by Daniel Estevez, EA4GPZ,
+from https://github.com/daniestevez/satellite-recordings (The Unlicense).
+tests/vectors/sat/*.uz7ho_output.hex are the frames UZ7HO High-Speed
+SoundModem 0.27 output when those recordings were played into it.

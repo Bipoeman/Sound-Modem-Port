@@ -56,6 +56,12 @@ int decode_rs_char(void *rs, unsigned char *data, int *eras_pos, int no_eras);
 void encode_rs_ccsds(const unsigned char *data, unsigned char *parity, int pad);
 int decode_rs_ccsds(unsigned char *data, int *eras_pos, int no_eras, int pad);
 
+/* RS(255,223) with the CCSDS field and generator but conventional basis
+ * (libfec encode_rs_8/decode_rs_8), as used by AAUSAT-4, GomSpace
+ * U482C/AX100 and LilacSat-2. Same pad/shortening rules as above. */
+void encode_rs_8(const unsigned char *data, unsigned char *parity, int pad);
+int decode_rs_8(unsigned char *data, int *eras_pos, int no_eras, int pad);
+
 /* CCSDS pseudo-randomizer, h(x) = x^8+x^7+x^5+x^3+1, seed 0xFF.
  * ccsds_generate_sequence fills len bytes of the PN sequence;
  * ccsds_xor_sequence XORs it over buf (randomize == derandomize). */

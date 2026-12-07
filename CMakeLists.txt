@@ -33,7 +33,7 @@ set(CORE_SOURCES
   kiss_mode.c rsid.c SMMain.c sm_main.c UZ7HOUtils.c
   ARDOPC.c ardopSampleArrays.c pktARDOP.c ofdm.c Modulate.c SoundInput.c
   BusyDetect.c
-  modes_names.c hs_modes.c resample.c
+  modes_names.c hs_modes.c hs_sat.c resample.c
 )
 
 set(GUI_SOURCES

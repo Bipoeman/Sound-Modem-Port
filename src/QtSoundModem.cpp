@@ -51,6 +51,7 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 
 #include "UZ7HOStuff.h"
 #include "hs_modes.h"
+#include "hs_sat.h"
 #include "resample.h"
 
 #include <time.h>
@@ -318,6 +319,42 @@ extern "C" void mon_rsid(int snd_ch, char * RSID)
 		Msg[Len] = 0;
 	}
 
+	emit t->sendtoTrace(Msg, 0);
+}
+
+// Decoded satellite telemetry (HS GMSK modes): send the payload to KISS
+// clients as a data frame on the channel's port, as UZ7HO HS SoundModem
+// does, and log a line in the monitor.
+extern "C" void hs_sat_app_sink(int chan, const char * tag, const unsigned char * data, int len)
+{
+	if (KISSServ)
+	{
+		unsigned char * k = (unsigned char *)malloc(2 * len + 4);	// freed by sendtoKISS
+		int n = 0;
+
+		k[n++] = 0xC0;
+		k[n++] = (unsigned char)(chan << 4);
+		for (int i = 0; i < len; i++)
+		{
+			if (data[i] == 0xC0) { k[n++] = 0xDB; k[n++] = 0xDC; }
+			else if (data[i] == 0xDB) { k[n++] = 0xDB; k[n++] = 0xDD; }
+			else k[n++] = data[i];
+		}
+		k[n++] = 0xC0;
+		KISSSendtoServer(NULL, k, n);
+	}
+
+	char * Msg = (char *)malloc(1024);		// Cant pass local variable via signal/slot
+	int m = snprintf(Msg, 1024, "%d: [%s] Len=%d [%s%c]\r", chan + 1, tag, len, ShortDateTime(), 'R');
+	int i;
+
+	for (i = 0; i < len && m < 1000; i++)
+		m += snprintf(Msg + m, 1024 - m, "%02X%s", data[i], (i % 32 == 31) ? "\r" : " ");
+	if (m < 1022 && Msg[m - 1] != '\r')
+	{
+		Msg[m++] = '\r';
+		Msg[m] = 0;
+	}
 	emit t->sendtoTrace(Msg, 0);
 }
 
@@ -620,6 +657,8 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 		
 		connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)), this, SLOT(TrayActivated(QSystemTrayIcon::ActivationReason)));
 	}
+
+	hs_sat_sink = hs_sat_app_sink;		// satellite frames -> KISS + monitor
 
 	using48000 = 0;			// Set if using 48K sample rate (ie RUH Modem active)
 	ReceiveSize = 512;

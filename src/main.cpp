@@ -25,6 +25,10 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 #include "QtSoundModem.h"
 #include <QtWidgets/QApplication>
 #include "UZ7HOStuff.h"
+#include "hs_modes.h"
+#include "hs_sat.h"
+
+extern "C" void hs_sat_app_sink(int chan, const char * tag, const unsigned char * data, int len);
 
 extern "C" int nonGUIMode;
 
@@ -65,6 +69,24 @@ int main(int argc, char *argv[])
 
 	getSettings();
 
+	// Choose 12K or 48K before audio starts. Upstream decided this only in
+	// the GUI window's constructor, so in nogui mode G3RUH and the other
+	// high-speed modes ran at 12K and could not work.
+	using48000 = 0;
+	ReceiveSize = 512;
+	SendSize = 1024;
+
+	for (int i = 0; i < 4; i++)
+	{
+		if (soundChannel[i] && hs_speed_needs_48k(speed[i]))
+		{
+			using48000 = 1;
+			ReceiveSize = 2048;
+			SendSize = 4096;
+		}
+	}
+
+	hs_sat_sink = hs_sat_app_sink;		// satellite frames -> KISS + monitor
 
 	t = new workerThread;
 

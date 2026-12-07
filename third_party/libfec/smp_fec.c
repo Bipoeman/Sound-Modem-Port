@@ -89,6 +89,38 @@ int decode_rs_ccsds(unsigned char *data, int *eras_pos, int no_eras, int pad)
 	return r;
 }
 
+void encode_rs_8(const unsigned char *data, unsigned char *parity, int pad)
+{
+	unsigned char cdata[CCSDS_NN - CCSDS_NROOTS];
+
+	memset(cdata, 0, pad);
+	memcpy(cdata + pad, data, CCSDS_NN - CCSDS_NROOTS - pad);
+	encode_rs_char(get_ccsds_rs(), cdata, parity);
+}
+
+int decode_rs_8(unsigned char *data, int *eras_pos, int no_eras, int pad)
+{
+	unsigned char cdata[CCSDS_NN];
+	int i, r;
+
+	memset(cdata, 0, pad);
+	memcpy(cdata + pad, data, CCSDS_NN - pad);
+
+	if (eras_pos)
+		for (i = 0; i < no_eras; i++)
+			eras_pos[i] += pad;
+
+	r = decode_rs_char(get_ccsds_rs(), cdata, eras_pos, no_eras);
+
+	if (eras_pos)
+		for (i = 0; i < no_eras; i++)
+			eras_pos[i] -= pad;
+
+	if (r > 0)
+		memcpy(data, cdata + pad, CCSDS_NN - pad);
+	return r;
+}
+
 /* LFSR for h(x) = x^8+x^7+x^5+x^3+1, seed all ones. Tap mask 0x95
  * reproduces the CCSDS sequence FF 48 0E C0 9A 0D 70 BC ... */
 void ccsds_generate_sequence(unsigned char *seq, int len)

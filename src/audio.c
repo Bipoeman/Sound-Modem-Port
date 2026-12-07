@@ -50,6 +50,7 @@ int insize = 0;
 short rxbuffer[2400];		// 1200 stereo samples
 
 int num_channels = 2;		/* Should be 1 for mono or 2 for stereo. */
+extern int SampleRate;
 int samples_per_sec = 12000;	/* Audio sampling rate.  Typically 11025, 22050, or 44100. */
 int bits_per_sample = 16;	/* 8 (unsigned char) or 16 (signed short). */
 
@@ -129,6 +130,7 @@ static int set_oss_params(int fd)
 		return (0);
 	}
 
+	samples_per_sec = SampleRate;		// was fixed at 12000, so 48K modes never worked with OSS
 	asked_for = samples_per_sec;
 
 	err = ioctl(fd, SNDCTL_DSP_SPEED, &samples_per_sec);

@@ -25,6 +25,7 @@ typedef struct TStringList_T
 #include <stdlib.h>
 #include "dw9600.h"
 #include "hs_modes.h"
+#include "hs_sat.h"
 
 #define stringAdd(s1, s2, c) mystringAdd(s1, s2, c, __FILE__, __LINE__)
 
@@ -2442,8 +2443,18 @@ static void process_filtered_sample(int chan, float fsam, struct demodulator_sta
 struct man_rx_s { int prev, k, viol[2]; };
 static struct man_rx_s man_rx[MAX_CHANS][MAX_SLICERS];
 
-static void hs_rx_symbol(int chan, int subchan, int slice, int raw, struct demodulator_state_s *D)
+static void hs_rx_symbol(int chan, int subchan, int slice, float demod_out_f, struct demodulator_state_s *D)
 {
+	int raw = demod_out_f > 0;
+
+	if (hs_framing[chan] >= HS_FRAMING_BEESAT)
+	{
+		// Satellite telemetry framers (receive only, as the original)
+		if (slice == 0)
+			hs_sat_rx_symbol(chan, demod_out_f);
+		return;
+	}
+
 	if (hs_framing[chan] == HS_FRAMING_MANCHESTER)
 	{
 		struct man_rx_s * m = &man_rx[chan][slice];
@@ -2475,7 +2486,7 @@ inline static void nudge_pll(int chan, int subchan, int slice, float demod_out_f
 
 		/* Overflow.  Was large positive, wrapped around, now large negative. */
 
-		hs_rx_symbol(chan, subchan, slice, demod_out_f > 0, D);
+		hs_rx_symbol(chan, subchan, slice, demod_out_f, D);
 		pll_dcd_each_symbol2(D, chan, subchan, slice);
 	}
 
@@ -4035,6 +4046,8 @@ void dw9600ProcessSample(int snd_ch, short Sample)
 {
 	if (hs_framing[snd_ch] == HS_FRAMING_HAPN)
 		Sample = hapn_level(snd_ch, Sample);
+	else if (hs_framing[snd_ch] == HS_FRAMING_GOMX1)
+		Sample = hs_sat_afgmsk_discriminate(snd_ch, Sample);
 
 	demod_9600_process_sample(snd_ch, Sample, dw_upsample[snd_ch], &D[snd_ch]);
 }
@@ -4077,6 +4090,7 @@ void init_HS(int snd_ch, int baud, int upsample, int framing)
 
 	dw_set_tx_timing(snd_ch, symbol_rate);
 	memset(&hapn_rx[snd_ch], 0, sizeof hapn_rx[snd_ch]);
+	hs_sat_reset(snd_ch, baud);
 	memset(man_rx[snd_ch], 0, sizeof man_rx[snd_ch]);
 
 	demod_9600_init(framing == HS_FRAMING_G3RUH ? MODEM_SCRAMBLE : MODEM_BASEBAND,
