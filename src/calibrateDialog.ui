@@ -28,9 +28,9 @@
    <widget class="QPushButton" name="Low_A">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>26</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -41,9 +41,9 @@
    <widget class="QPushButton" name="High_A">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>66</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -54,9 +54,9 @@
    <widget class="QPushButton" name="Both_A">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>106</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -67,9 +67,9 @@
    <widget class="QPushButton" name="Stop_A">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>146</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -96,9 +96,9 @@
    <widget class="QPushButton" name="Low_B">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>26</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -109,9 +109,9 @@
    <widget class="QPushButton" name="High_B">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>66</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -122,9 +122,9 @@
    <widget class="QPushButton" name="Both_B">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>106</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -135,9 +135,9 @@
    <widget class="QPushButton" name="Stop_B">
     <property name="geometry">
      <rect>
-      <x>28</x>
+      <x>16</x>
       <y>146</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -161,9 +161,9 @@
    <widget class="QPushButton" name="High_C">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>70</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -174,9 +174,9 @@
    <widget class="QPushButton" name="Both_C">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>110</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -187,9 +187,9 @@
    <widget class="QPushButton" name="Low_C">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>30</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -200,9 +200,9 @@
    <widget class="QPushButton" name="Stop_C">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>150</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -226,9 +226,9 @@
    <widget class="QPushButton" name="High_D">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>70</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -239,9 +239,9 @@
    <widget class="QPushButton" name="Both_D">
     <property name="geometry">
      <rect>
-      <x>25</x>
+      <x>16</x>
       <y>110</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -252,9 +252,9 @@
    <widget class="QPushButton" name="Low_D">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>30</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>
@@ -265,9 +265,9 @@
    <widget class="QPushButton" name="Stop_D">
     <property name="geometry">
      <rect>
-      <x>26</x>
+      <x>16</x>
       <y>150</y>
-      <width>75</width>
+      <width>88</width>
       <height>23</height>
      </rect>
     </property>

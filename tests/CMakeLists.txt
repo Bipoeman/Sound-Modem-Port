@@ -48,6 +48,26 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME fullduplex COMMAND test_fullduplex)
 
+# Standard 12 kHz modes (AFSK/BPSK/QPSK), mixed 48 kHz (AFSK + G3RUH), and AGWPE protocol.
+add_executable(test_std_and_agw test_std_and_agw.c $<TARGET_OBJECTS:smp_core> ${FD_EXTRA_SRCS})
+target_include_directories(test_std_and_agw PRIVATE ${SRC})
+target_link_libraries(test_std_and_agw PRIVATE smp_fec)
+if(TARGET FFTW3::fftw3f)
+  target_link_libraries(test_std_and_agw PRIVATE FFTW3::fftw3f)
+else()
+  target_link_libraries(test_std_and_agw PRIVATE PkgConfig::FFTW3F)
+endif()
+if(WIN32)
+  target_compile_definitions(test_std_and_agw PRIVATE _CRT_SECURE_NO_WARNINGS WIN32)
+  target_link_libraries(test_std_and_agw PRIVATE winmm ws2_32 setupapi)
+else()
+  target_link_libraries(test_std_and_agw PRIVATE m pthread)
+endif()
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(test_std_and_agw PRIVATE -fcommon -w)
+endif()
+add_test(NAME std_and_agw COMMAND test_std_and_agw)
+
 # Programs that run the real modem core (dw9600.c + HS framers) with
 # stand-ins for the rest of the application (dw_stubs.c).
 function(smp_modem_program name source)

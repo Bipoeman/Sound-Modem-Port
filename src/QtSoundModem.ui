@@ -27,10 +27,10 @@
    <widget class="QSpinBox" name="centerA">
     <property name="geometry">
      <rect>
-      <x>174</x>
+      <x>208</x>
       <y>6</y>
-      <width>56</width>
-      <height>22</height>
+      <width>58</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="maximum">
@@ -43,10 +43,10 @@
    <widget class="QComboBox" name="modeB">
     <property name="geometry">
      <rect>
-      <x>316</x>
+      <x>346</x>
       <y>6</y>
-      <width>145</width>
-      <height>22</height>
+      <width>182</width>
+      <height>23</height>
      </rect>
     </property>
    </widget>
@@ -66,10 +66,10 @@
    <widget class="QSpinBox" name="centerB">
     <property name="geometry">
      <rect>
-      <x>468</x>
+      <x>532</x>
       <y>6</y>
-      <width>56</width>
-      <height>22</height>
+      <width>58</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="maximum">
@@ -120,18 +120,18 @@
      <rect>
       <x>22</x>
       <y>6</y>
-      <width>145</width>
-      <height>22</height>
+      <width>182</width>
+      <height>23</height>
      </rect>
     </property>
    </widget>
    <widget class="QLabel" name="label">
     <property name="geometry">
      <rect>
-      <x>690</x>
+      <x>746</x>
       <y>2</y>
-      <width>73</width>
-      <height>13</height>
+      <width>76</width>
+      <height>15</height>
      </rect>
     </property>
     <property name="text">
@@ -144,10 +144,10 @@
    <widget class="QLabel" name="labelB">
     <property name="geometry">
      <rect>
-      <x>300</x>
+      <x>330</x>
       <y>9</y>
       <width>16</width>
-      <height>14</height>
+      <height>16</height>
      </rect>
     </property>
     <property name="text">
@@ -157,10 +157,10 @@
    <widget class="QSlider" name="DCDSlider">
     <property name="geometry">
      <rect>
-      <x>690</x>
-      <y>18</y>
-      <width>73</width>
-      <height>14</height>
+      <x>746</x>
+      <y>20</y>
+      <width>76</width>
+      <height>16</height>
      </rect>
     </property>
     <property name="orientation">
@@ -204,18 +204,18 @@
      <rect>
       <x>22</x>
       <y>31</y>
-      <width>145</width>
-      <height>22</height>
+      <width>182</width>
+      <height>23</height>
      </rect>
     </property>
    </widget>
    <widget class="QSpinBox" name="centerD">
     <property name="geometry">
      <rect>
-      <x>468</x>
+      <x>532</x>
       <y>31</y>
-      <width>56</width>
-      <height>22</height>
+      <width>58</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="maximum">
@@ -228,20 +228,20 @@
    <widget class="QComboBox" name="modeD">
     <property name="geometry">
      <rect>
-      <x>316</x>
+      <x>346</x>
       <y>31</y>
-      <width>145</width>
-      <height>22</height>
+      <width>182</width>
+      <height>23</height>
      </rect>
     </property>
    </widget>
    <widget class="QLabel" name="labelD">
     <property name="geometry">
      <rect>
-      <x>298</x>
+      <x>330</x>
       <y>33</y>
       <width>16</width>
-      <height>14</height>
+      <height>16</height>
      </rect>
     </property>
     <property name="text">
@@ -251,10 +251,10 @@
    <widget class="QSpinBox" name="centerC">
     <property name="geometry">
      <rect>
-      <x>174</x>
+      <x>208</x>
       <y>31</y>
-      <width>56</width>
-      <height>22</height>
+      <width>58</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="maximum">
@@ -267,10 +267,10 @@
    <widget class="QSlider" name="RXOffset">
     <property name="geometry">
      <rect>
-      <x>600</x>
-      <y>18</y>
-      <width>63</width>
-      <height>14</height>
+      <x>656</x>
+      <y>20</y>
+      <width>72</width>
+      <height>16</height>
      </rect>
     </property>
     <property name="minimum">
@@ -295,10 +295,10 @@
    <widget class="QLabel" name="RXOffsetLabel">
     <property name="geometry">
      <rect>
-      <x>600</x>
+      <x>656</x>
       <y>2</y>
-      <width>87</width>
-      <height>13</height>
+      <width>88</width>
+      <height>15</height>
      </rect>
     </property>
     <property name="text">
@@ -308,10 +308,10 @@
    <widget class="QLineEdit" name="RXOffsetA">
     <property name="geometry">
      <rect>
-      <x>238</x>
+      <x>270</x>
       <y>6</y>
-      <width>37</width>
-      <height>22</height>
+      <width>38</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="text">
@@ -324,10 +324,10 @@
    <widget class="QLineEdit" name="RXOffsetB">
     <property name="geometry">
      <rect>
-      <x>532</x>
+      <x>594</x>
       <y>6</y>
-      <width>37</width>
-      <height>22</height>
+      <width>38</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="text">
@@ -340,10 +340,10 @@
    <widget class="QLineEdit" name="RXOffsetC">
     <property name="geometry">
      <rect>
-      <x>238</x>
+      <x>270</x>
       <y>31</y>
-      <width>37</width>
-      <height>22</height>
+      <width>38</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="text">
@@ -356,10 +356,10 @@
    <widget class="QLineEdit" name="RXOffsetD">
     <property name="geometry">
      <rect>
-      <x>532</x>
+      <x>594</x>
       <y>31</y>
-      <width>37</width>
-      <height>20</height>
+      <width>38</width>
+      <height>23</height>
      </rect>
     </property>
     <property name="text">
@@ -372,8 +372,8 @@
    <widget class="QLabel" name="RXLevel">
     <property name="geometry">
      <rect>
-      <x>780</x>
-      <y>14</y>
+      <x>832</x>
+      <y>15</y>
       <width>150</width>
       <height>11</height>
      </rect>
@@ -391,10 +391,10 @@
    <widget class="QLabel" name="label_7">
     <property name="geometry">
      <rect>
-      <x>780</x>
+      <x>832</x>
       <y>0</y>
       <width>91</width>
-      <height>13</height>
+      <height>14</height>
      </rect>
     </property>
     <property name="font">
@@ -415,8 +415,8 @@
    <widget class="QLabel" name="RXLevel2">
     <property name="geometry">
      <rect>
-      <x>780</x>
-      <y>23</y>
+      <x>832</x>
+      <y>25</y>
       <width>150</width>
       <height>11</height>
      </rect>

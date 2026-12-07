@@ -264,7 +264,7 @@ void getSettings()
 	AGWServ = settings->value("AGWHost/Server", TRUE).toBool();
 	AGWPort = settings->value("AGWHost/Port", 8000).toInt();
 	KISSServ = settings->value("KISS/Server", FALSE).toBool();
-	KISSPort = settings->value("KISS/Port", 8105).toInt();
+	KISSPort = settings->value("KISS/Port", 8100).toInt();
 	MgmtPort = settings->value("MGMT/Port", 0).toInt();
 
 	RHPServ = settings->value("RHP/Server", FALSE).toBool();

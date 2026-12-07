@@ -616,14 +616,26 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 	QSettings mysettings(smpConfigFile, QSettings::IniFormat);
 
 	family = mysettings.value("FontFamily", "Courier New").toString();
-	csize = mysettings.value("PointSize", 0).toInt();
+	csize = mysettings.value("PointSize", 9).toInt();
 	weight = (QFont::Weight)mysettings.value("Weight", 50).toInt();
+	if (csize <= 0)
+		csize = 9;
+
+	// Keep dialog/toolbar controls in a proportional UI font sized to fit
+	// the fixed-geometry .ui layouts, while applying the user's chosen
+	// (default monospace) font to the packet monitor and session table.
+	{
+		QFont uiFont = QApplication::font();
+		if (uiFont.pointSize() > 9 || uiFont.pointSize() <= 0)
+			uiFont.setPointSize(9);
+		QApplication::setFont(uiFont);
+	}
 
 	Font = QFont(family);
 	Font.setPointSize(csize);
 	Font.setWeight(weight);
 
-	QApplication::setFont(Font);
+	ui.monWindow->setFont(Font);
 
 	constellationDialog = new QDialog(nullptr, Qt::WindowTitleHint | Qt::WindowSystemMenuHint);
 	constellationDialog->resize(488, 140);
@@ -786,22 +798,22 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 
 	DCDLabel[0] = new QLabel(this);
 	DCDLabel[0]->setObjectName(QString::fromUtf8("DCDLedA"));
-	DCDLabel[0]->setGeometry(QRect(280, 31, 12, 12));
+	DCDLabel[0]->setGeometry(QRect(312, 31, 12, 12));
 	DCDLabel[0]->setVisible(TRUE);
 
 	DCDLabel[1] = new QLabel(this);
 	DCDLabel[1]->setObjectName(QString::fromUtf8("DCDLedB"));
-	DCDLabel[1]->setGeometry(QRect(575, 31, 12, 12));
+	DCDLabel[1]->setGeometry(QRect(636, 31, 12, 12));
 	DCDLabel[1]->setVisible(TRUE);
 
 	DCDLabel[2] = new QLabel(this);
 	DCDLabel[2]->setObjectName(QString::fromUtf8("DCDLedC"));
-	DCDLabel[2]->setGeometry(QRect(280, 61, 12, 12));
+	DCDLabel[2]->setGeometry(QRect(312, 61, 12, 12));
 	DCDLabel[2]->setVisible(FALSE);
 
 	DCDLabel[3] = new QLabel(this);
 	DCDLabel[3]->setObjectName(QString::fromUtf8("DCDLedD"));
-	DCDLabel[3]->setGeometry(QRect(575, 61, 12, 12));
+	DCDLabel[3]->setGeometry(QRect(636, 61, 12, 12));
 	DCDLabel[3]->setVisible(FALSE);
 	
 	DCDLed[0] = new QImage(12, 12, QImage::Format_RGB32);
@@ -929,7 +941,9 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 
 void QtSoundModem::updateFont()
 {
-	QApplication::setFont(Font);
+	ui.monWindow->setFont(Font);
+	sessionTable->setFont(Font);
+	sessionTable->horizontalHeader()->setFont(Font);
 }
 
 // Settings -> Import: read an original UZ7HO soundmodem.ini or
@@ -1527,8 +1541,7 @@ void QtSoundModem::clickedSlot()
 		if (ok)
 		{
 			// the user clicked OK and font is set to the font the user selected
-			QApplication::setFont(Font);
-			sessionTable->horizontalHeader()->setFont(Font); 
+			updateFont();
 
 			saveSettings();
 		}

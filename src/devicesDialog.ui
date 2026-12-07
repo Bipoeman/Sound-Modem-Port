@@ -113,7 +113,7 @@
         <x>20</x>
         <y>204</y>
         <width>101</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -126,7 +126,7 @@
         <x>20</x>
         <y>254</y>
         <width>143</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -139,7 +139,7 @@
         <x>20</x>
         <y>279</y>
         <width>251</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -152,7 +152,7 @@
         <x>20</x>
         <y>304</y>
         <width>231</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -190,8 +190,8 @@
        <rect>
         <x>72</x>
         <y>170</y>
-        <width>86</width>
-        <height>20</height>
+        <width>88</width>
+        <height>23</height>
        </rect>
       </property>
       <item>
@@ -233,8 +233,8 @@
        <rect>
         <x>180</x>
         <y>170</y>
-        <width>86</width>
-        <height>20</height>
+        <width>88</width>
+        <height>23</height>
        </rect>
       </property>
       <item>
@@ -272,7 +272,7 @@
         <x>20</x>
         <y>229</y>
         <width>221</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -285,7 +285,7 @@
         <x>140</x>
         <y>204</y>
         <width>91</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="toolTip">
@@ -340,7 +340,7 @@
         <x>260</x>
         <y>204</y>
         <width>191</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="toolTip">
@@ -355,12 +355,12 @@
        <rect>
         <x>380</x>
         <y>90</y>
-        <width>51</width>
-        <height>20</height>
+        <width>58</width>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
-       <string>UDP   </string>
+       <string>UDP</string>
       </property>
      </widget>
      <widget class="QLineEdit" name="UDPPort">
@@ -381,8 +381,8 @@
        <rect>
         <x>290</x>
         <y>170</y>
-        <width>86</width>
-        <height>20</height>
+        <width>88</width>
+        <height>23</height>
        </rect>
       </property>
       <item>
@@ -432,8 +432,8 @@
        <rect>
         <x>400</x>
         <y>170</y>
-        <width>86</width>
-        <height>20</height>
+        <width>88</width>
+        <height>23</height>
        </rect>
       </property>
       <item>
@@ -562,7 +562,7 @@
         <x>260</x>
         <y>304</y>
         <width>161</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -588,7 +588,7 @@
         <x>20</x>
         <y>328</y>
         <width>271</width>
-        <height>17</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -672,7 +672,7 @@
        <rect>
         <x>230</x>
         <y>22</y>
-        <width>70</width>
+        <width>82</width>
         <height>25</height>
        </rect>
       </property>
@@ -685,7 +685,7 @@
        <rect>
         <x>230</x>
         <y>46</y>
-        <width>70</width>
+        <width>82</width>
         <height>23</height>
        </rect>
       </property>
@@ -698,7 +698,7 @@
        <rect>
         <x>380</x>
         <y>97</y>
-        <width>70</width>
+        <width>82</width>
         <height>23</height>
        </rect>
       </property>
@@ -709,9 +709,9 @@
      <widget class="QLineEdit" name="UDPTXHost">
       <property name="geometry">
        <rect>
-        <x>160</x>
+        <x>172</x>
         <y>96</y>
-        <width>111</width>
+        <width>102</width>
         <height>20</height>
        </rect>
       </property>
@@ -744,7 +744,7 @@
        <rect>
         <x>20</x>
         <y>97</y>
-        <width>135</width>
+        <width>150</width>
         <height>18</height>
        </rect>
       </property>
@@ -758,7 +758,7 @@
         <x>160</x>
         <y>122</y>
         <width>81</width>
-        <height>20</height>
+        <height>23</height>
        </rect>
       </property>
       <property name="editable">
@@ -806,7 +806,7 @@
        <rect>
         <x>380</x>
         <y>121</y>
-        <width>70</width>
+        <width>82</width>
         <height>23</height>
        </rect>
       </property>
@@ -871,7 +871,7 @@
        <rect>
         <x>229</x>
         <y>70</y>
-        <width>70</width>
+        <width>82</width>
         <height>23</height>
        </rect>
       </property>
@@ -1015,7 +1015,7 @@
        <rect>
         <x>165</x>
         <y>50</y>
-        <width>83</width>
+        <width>94</width>
         <height>18</height>
        </rect>
       </property>
@@ -1052,7 +1052,7 @@
         <x>220</x>
         <y>22</y>
         <width>61</width>
-        <height>18</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -1065,7 +1065,7 @@
         <x>410</x>
         <y>22</y>
         <width>53</width>
-        <height>18</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -1100,8 +1100,8 @@
        <rect>
         <x>323</x>
         <y>22</y>
-        <width>81</width>
-        <height>18</height>
+        <width>84</width>
+        <height>21</height>
        </rect>
       </property>
       <property name="toolTip">
@@ -1116,8 +1116,8 @@
        <rect>
         <x>270</x>
         <y>22</y>
-        <width>51</width>
-        <height>18</height>
+        <width>54</width>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
