@@ -25,7 +25,7 @@ hs_sat_sink_t hs_sat_sink;
 
 static void afgmsk_init(int chan, int baud);
 
-#define MAX_SYMS 4096			/* enough for the longest frame below */
+#define MAX_SYMS 8192			/* enough for the longest frame below (power of 2) */
 
 typedef struct
 {
@@ -35,6 +35,9 @@ typedef struct
 	int stage;					/* framing-specific */
 	int len, flags;
 	unsigned int scr;			/* G3RUH descrambler history (AX100) */
+	unsigned int cnt;			/* symbols seen (LilacSat-2 ring index) */
+	unsigned int pend[4];		/* LilacSat-2: sync positions awaiting decode */
+	int npend;
 	unsigned char sym[MAX_SYMS];	/* soft symbols 0..255, 255 = '1' */
 } sat_rx_t;
 
@@ -316,11 +319,258 @@ static void ax100_symbol(int chan, sat_rx_t *s, int rawbit)
 	}
 }
 
+/* ---------------- LilacSat-2 ----------------
+ * The whole bit stream is CCSDS r=1/2 k=7 coded (streaming). In the
+ * decoded bits: ASM 1ACFFC1D, then 146 bytes CCSDS-randomized holding
+ * RS(146,114) conventional. The 114 data bytes are a KISS byte stream
+ * (no command byte) whose packets may span frames; like the original,
+ * the packets are unescaped and output one by one (checked against its
+ * KISS output, including escapes and a packet spanning two frames).
+ *
+ * The sync is found in the coded symbols: once the encoder register holds
+ * only ASM bits, the code symbols for ASM bits 6..31 are fixed (52
+ * symbols). Symbols are kept in the ring s->sym; a frame is decoded from
+ * 32 bits before the ASM (Viterbi warm-up) to 32 bits after the frame,
+ * so back-to-back frames are all seen. */
+#define LS2_DATA 114
+#define LS2_CODE 146
+#define LS2_PRE_SYMS (2 * (32 + 32))		/* warm-up + ASM, before detection */
+#define LS2_POST_SYMS (2 * (LS2_CODE * 8 + 32))
+#define LS2_BITS ((LS2_PRE_SYMS + LS2_POST_SYMS) / 2)
+
+static uint64_t ls2_pattern;		/* 52 coded ASM symbols, newest in bit 0 */
+
+typedef struct { unsigned char buf[1024]; int len, esc; } kiss_rx_t;
+static kiss_rx_t ls2_kiss[4];
+
+static void ls2_init_pattern(void)
+{
+	static const unsigned char asm_bytes[4] = { 0x1A, 0xCF, 0xFC, 0x1D };
+	unsigned char syms[2 * (32 + 6)];
+	int i;
+
+	encode_viterbi27(asm_bytes, 32, syms, CCSDS_POLYS);
+	ls2_pattern = 0;
+	for (i = 12; i < 64; i++)
+		ls2_pattern = (ls2_pattern << 1) | (syms[i] >> 7);
+}
+
+static void ls2_kiss_bytes(int chan, const unsigned char *d, int n)
+{
+	kiss_rx_t *k = &ls2_kiss[chan];
+	int i;
+
+	for (i = 0; i < n; i++)
+	{
+		unsigned char c = d[i];
+
+		if (c == 0xC0)
+		{
+			deliver(chan, "LilacSat-2", k->buf, k->len);
+			k->len = k->esc = 0;
+			continue;
+		}
+		if (k->esc)
+		{
+			k->esc = 0;
+			c = c == 0xDC ? 0xC0 : c == 0xDD ? 0xDB : c;
+		}
+		else if (c == 0xDB)
+		{
+			k->esc = 1;
+			continue;
+		}
+		if (k->len < (int)sizeof k->buf)
+			k->buf[k->len++] = c;
+	}
+}
+
+static void ls2_decode(int chan, sat_rx_t *s, unsigned int start)
+{
+	unsigned char buf[2 * LS2_BITS], out[LS2_BITS / 8];
+	unsigned char *data = out + 8;
+	int i;
+
+	for (i = 0; i < 2 * LS2_BITS; i++)
+		buf[i] = s->sym[(start + i) & (MAX_SYMS - 1)];
+	viterbi_decode(buf, LS2_BITS, out, LS2_BITS - 6, CCSDS_POLYS);
+	ccsds_xor_sequence(data, LS2_CODE);
+	if (decode_rs_8(data, NULL, 0, 255 - LS2_CODE) >= 0)
+		ls2_kiss_bytes(chan, data, LS2_DATA);
+}
+
+static void lilacsat2_symbol(int chan, sat_rx_t *s, int bit, unsigned char soft)
+{
+	s->sym[s->cnt & (MAX_SYMS - 1)] = soft;
+	s->cnt++;
+	s->sr = (s->sr << 1) | bit;
+
+	if (popcount64((s->sr ^ ls2_pattern) & ((1ULL << 52) - 1)) <= 6 && s->npend < 4 &&
+		(s->npend == 0 || s->cnt - s->pend[s->npend - 1] > 64))
+		s->pend[s->npend++] = s->cnt;
+
+	if (s->npend && s->cnt - s->pend[0] == LS2_POST_SYMS)
+	{
+		ls2_decode(chan, s, s->pend[0] - LS2_PRE_SYMS);
+		s->npend--;
+		memmove(s->pend, s->pend + 1, s->npend * sizeof s->pend[0]);
+	}
+}
+
+/* ---------------- BeeSat-2/4: Mobitex-NX ----------------
+ * Sync CCCC0EF0 (bit sync + NX frame sync, the original's [Mobitex] Sync
+ * default). Header: control0 control1 FEC callsign(6) callsign-CRC(2),
+ * not scrambled; FEC holds the (12,8) parity of control0 (high nibble) and
+ * control1. control0 bits 0-4 = blocks - 1. Each block is 240 bits: x^9+x^5+1
+ * additive scrambler (reset at the first block, running on), 12x20
+ * interleaver, 20 (12,8) codewords = 18 data bytes + CRC-16/X.25 (big-endian).
+ *
+ * Output, as the original's KISS frames (checked byte-for-byte for 1-4
+ * blocks): BE16(18N+20) 04 00 00 00 00 00, then a TUBiX20 master frame:
+ * control0 control1 callsign CRC data(18N) AA FF FF FF FF BB. Like the
+ * original, a frame is dropped if any block CRC fails; the callsign CRC is
+ * not checked and is passed through as received. */
+#define MBX_SYNC 0xCCCC0EF0ULL
+#define MBX_HDR_BITS 88
+#define MBX_BLK_BITS 240
+
+static const uint16_t MBX_H[4] = { 0xEC8, 0xD34, 0xBA2, 0x751 };	/* parity checks on 12-bit words */
+
+/* Correct up to one error in a 12-bit codeword; returns the data byte or -1. */
+static int mbx_decode12(unsigned cw)
+{
+	unsigned syn = 0, pos;
+	int i;
+
+	for (i = 0; i < 4; i++)
+		syn |= (unsigned)(popcount64(cw & MBX_H[i]) & 1) << (3 - i);
+	if (syn == 0)
+		return (int)(cw >> 4);
+	for (pos = 0; pos < 12; pos++)
+	{
+		unsigned e = 0;
+		for (i = 0; i < 4; i++)
+			e |= (unsigned)(((MBX_H[i] >> pos) & 1)) << (3 - i);
+		if (e == syn)
+			return (int)((cw ^ (1u << pos)) >> 4);
+	}
+	return -1;
+}
+
+static unsigned crc16_x25(const unsigned char *d, int n)
+{
+	unsigned c = 0xFFFF;
+	int i, j;
+
+	for (i = 0; i < n; i++)
+	{
+		c ^= d[i];
+		for (j = 0; j < 8; j++)
+			c = (c & 1) ? (c >> 1) ^ 0x8408 : c >> 1;
+	}
+	return c ^ 0xFFFF;
+}
+
+static void mobitex_frame(int chan, sat_rx_t *s)
+{
+	unsigned char out[8 + 10 + 32 * 18 + 6];
+	unsigned reg = 0x1FF;
+	int nblk = s->len, b, n = 0, i;
+
+	out[n++] = (unsigned char)((18 * nblk + 20) >> 8);
+	out[n++] = (unsigned char)(18 * nblk + 20);
+	out[n++] = 0x04;
+	for (i = 0; i < 5; i++)
+		out[n++] = 0;
+	out[n++] = (unsigned char)(s->flags >> 8);		/* corrected control bytes */
+	out[n++] = (unsigned char)s->flags;
+	pack_hard(s->sym + 24, 64, out + n);			/* callsign + CRC as received */
+	n += 8;
+
+	for (b = 0; b < nblk; b++)
+	{
+		const unsigned char *bits = s->sym + MBX_HDR_BITS + b * MBX_BLK_BITS;
+		unsigned cw[20] = { 0 };
+		unsigned char blk[20];
+		int c, r;
+
+		for (r = 0; r < 12; r++)
+			for (c = 0; c < 20; c++)
+			{
+				int bit = (bits[20 * r + c] >> 7) ^ (reg & 1);
+				reg = (reg >> 1) | ((unsigned)(popcount64(reg & 0x22) & 1) << 9);
+				cw[c] |= (unsigned)bit << (11 - r);
+			}
+		for (c = 0; c < 20; c++)
+		{
+			int d = mbx_decode12(cw[c]);
+			if (d < 0)
+				return;
+			blk[c] = (unsigned char)d;
+		}
+		if (crc16_x25(blk, 18) != ((unsigned)blk[18] << 8 | blk[19]))
+			return;
+		memcpy(out + n, blk, 18);
+		n += 18;
+	}
+	out[n++] = 0xAA;
+	for (i = 0; i < 4; i++)
+		out[n++] = 0xFF;
+	out[n++] = 0xBB;
+	deliver(chan, "BeeSat", out, n);
+}
+
+static void mobitex_symbol(int chan, sat_rx_t *s, int bit)
+{
+	if (!s->collecting)
+	{
+		s->sr = (s->sr << 1) | bit;
+		if (popcount64((s->sr ^ MBX_SYNC) & 0xFFFFFFFFULL) <= 3)
+		{
+			s->collecting = 1;
+			s->stage = 0;
+			s->have = 0;
+			s->need = MBX_HDR_BITS;
+		}
+		return;
+	}
+
+	s->sym[s->have++] = bit ? 255 : 0;
+	if (s->have < s->need)
+		return;
+
+	if (s->stage == 0)
+	{
+		unsigned char h[3];
+		int c0, c1;
+
+		pack_hard(s->sym, 24, h);
+		c0 = mbx_decode12((unsigned)h[0] << 4 | h[2] >> 4);
+		c1 = mbx_decode12((unsigned)h[1] << 4 | (h[2] & 0x0F));
+		if (c0 < 0 || c1 < 0)
+		{
+			s->collecting = 0;
+			return;
+		}
+		s->flags = c0 << 8 | c1;
+		s->len = (c0 & 0x1F) + 1;
+		s->stage = 1;
+		s->need = MBX_HDR_BITS + s->len * MBX_BLK_BITS;
+		return;
+	}
+
+	s->collecting = 0;
+	mobitex_frame(chan, s);
+}
+
 /* ---------------- dispatch ---------------- */
 
 void hs_sat_reset(int chan, int baud)
 {
 	memset(sat[chan], 0, sizeof sat[chan]);
+	memset(&ls2_kiss[chan], 0, sizeof ls2_kiss[chan]);
+	if (!ls2_pattern)
+		ls2_init_pattern();
 	afgmsk_init(chan, baud);
 }
 
@@ -347,6 +597,12 @@ void hs_sat_rx_symbol(int chan, float soft)
 			break;
 		case HS_FRAMING_GOMX3:
 			ax100_symbol(chan, s, bit);
+			break;
+		case HS_FRAMING_BEESAT:
+			mobitex_symbol(chan, s, bit);
+			break;
+		case HS_FRAMING_LILACSAT2:
+			lilacsat2_symbol(chan, s, bit, sb);
 			break;
 		default:
 			break;

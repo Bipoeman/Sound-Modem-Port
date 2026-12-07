@@ -16,8 +16,7 @@ See `NOTICE` for credits. GPL-3.0-or-later.
 | SoundModem 1.14 | AFSK 300/600/1200/2400, BPSK 300–2400, BPSK FEC 4x100, QPSK 2400/3600/4800, QPSK V26A/V26B, 8PSK V27 (+ FX.25, IL2P) | available |
 | HS SoundModem | FSK G3RUH 2400/4800/9600/19200 | available, interoperates with the original both ways |
 | HS SoundModem | Manchester 1200/2400/3600/4800/7200, HAPN 4800 | available, interoperates with the original both ways |
-| HS SoundModem | AAUSAT-4 2400/9600, GOMX-1 2400/4800, GOMX-3 4800/9600/19200 | receive-only (as in the original); decoded frames go to KISS clients as data frames and to the monitor |
-| HS SoundModem | BeeSat 4800 (Mobitex-NX), LilacSat-2 4800 | listed, not yet implemented (greyed out) |
+| HS SoundModem | AAUSAT-4 2400/9600, GOMX-1 2400/4800, GOMX-3 4800/9600/19200, LilacSat-2 4800, BeeSat-2/4 4800 (Mobitex-NX) | receive-only (as in the original); decoded frames go to KISS clients as data frames and to the monitor |
 
 Line coding of the HS modes was confirmed by recording the original
 program's transmissions (black-box, no decompiling):
@@ -39,6 +38,18 @@ recordings and for synthetic frames at every rate):
 * GOMX-3: AX100 framing (G3RUH-scrambled, sync `930B51DE`, length byte, RS).
 * As the original does, GOMX frames are output with the 4-byte CSP header
   byte-reversed.
+* LilacSat-2: whole stream CCSDS convolutionally coded; ASM `1ACFFC1D`,
+  randomizer, RS(146,114). The data is a KISS byte stream; like the
+  original, the packets inside are unescaped and output one by one, also
+  when a packet spans two frames.
+* BeeSat-2/4 (Mobitex-NX): sync `CCCC0EF0`, (12,8)-coded header, blocks of
+  18 bytes with x^9+x^5+1 scrambling, 12x20 interleaving, (12,8) code and
+  CRC. Output matches the original: an 8-byte prefix, then the TUBiX20
+  master frame; frames with a bad block are dropped, as the original does.
+
+No public LilacSat-2 or BeeSat-2/4 recordings were found, so those two are
+checked with synthetic signals whose decoding by the original is stored
+in `tests/vectors/sat/`.
 
 The GOMX-3 recording in `tests/vectors/sat/` holds 11 frames; the original
 decodes all 11, this port 10 (the last one is weak).

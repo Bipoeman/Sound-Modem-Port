@@ -22,13 +22,14 @@ static void sink(int chan, const char *tag, const unsigned char *d, int len)
 int main(int argc, char **argv)
 {
 	static const struct { const char *name; int speed, min_frames; } v[] = {
-		{ "aausat_4", SPEED_AAUSAT4_2400, 1 }, { "gomx_1", SPEED_GOMX1_4800, 1 }, { "gomx_3", SPEED_GOMX3_19200, 10 } };
+		{ "aausat_4", SPEED_AAUSAT4_2400, 1 }, { "gomx_1", SPEED_GOMX1_4800, 1 }, { "gomx_3", SPEED_GOMX3_19200, 10 },
+		{ "lilacsat2_synth", SPEED_LILACSAT2_4800, 2 }, { "beesat_synth", SPEED_BEESAT4800, 1 } };
 	int t, failures = 0;
 	char path[1024], line[1024];
 
 	if (argc < 2) { fprintf(stderr, "usage: %s VECTOR_DIR\n", argv[0]); return 2; }
 	hs_sat_sink = sink;
-	for (t = 0; t < 3; t++)
+	for (t = 0; t < (int)(sizeof v / sizeof v[0]); t++)
 	{
 		const hs_mode_t *m = hs_mode_for_speed(v[t].speed);
 		FILE *f; unsigned char h[44]; short buf[4096]; int n, i, matched = 0, expected = 0, j;
