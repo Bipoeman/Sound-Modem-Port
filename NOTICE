@@ -30,3 +30,11 @@ Third-party code and credits
   commit 9750ca0a6d0a786b506e44692776b541f90daa91.
   fec.h, smp_fec.c and ccsds_tal.h are new portable replacements for the
   original x86/SIMD-specific parts.
+
+Test vectors
+------------
+
+tests/vectors/uz7ho_hs027_*.wav are audio recordings of UZ7HO High-Speed
+SoundModem 0.27 transmitting a test frame chosen by us (APRS<-N0CALL-1
+"TEST 0123456789 the quick brown fox"), captured from a null audio sink.
+They are used only to check that this port decodes the original's signals.

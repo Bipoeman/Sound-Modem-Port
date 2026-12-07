@@ -2435,6 +2435,35 @@ static void process_filtered_sample(int chan, float fsam, struct demodulator_sta
  *
  *--------------------------------------------------------------------*/
 
+/* Manchester RX: chips arrive at twice the bit rate. In the right pair
+ * alignment the two chips of a bit always differ, so track violations
+ * for both alignments (leaky counters) and use the better one. The first
+ * chip of each pair is the NRZI level. */
+struct man_rx_s { int prev, k, viol[2]; };
+static struct man_rx_s man_rx[MAX_CHANS][MAX_SLICERS];
+
+static void hs_rx_symbol(int chan, int subchan, int slice, int raw, struct demodulator_state_s *D)
+{
+	if (hs_framing[chan] == HS_FRAMING_MANCHESTER)
+	{
+		struct man_rx_s * m = &man_rx[chan][slice];
+		int par = m->k & 1, align;
+
+		m->viol[par] += (raw == m->prev) ? 256 : 0;
+		m->viol[par] -= m->viol[par] / 32;
+		align = (m->viol[0] <= m->viol[1]) ? 0 : 1;
+
+		if (par == align)
+			hdlc_rec_bit(chan, subchan, slice, m->prev, 0, 0);
+
+		m->prev = raw;
+		m->k++;
+		return;
+	}
+
+	hdlc_rec_bit(chan, subchan, slice, raw, D->modem_type == MODEM_SCRAMBLE, D->slicer[slice].lfsr);
+}
+
 inline static void nudge_pll(int chan, int subchan, int slice, float demod_out_f, struct demodulator_state_s *D)
 {
 	D->slicer[slice].prev_d_c_pll = D->slicer[slice].data_clock_pll;
@@ -2446,7 +2475,7 @@ inline static void nudge_pll(int chan, int subchan, int slice, float demod_out_f
 
 		/* Overflow.  Was large positive, wrapped around, now large negative. */
 
-		hdlc_rec_bit(chan, subchan, slice, demod_out_f > 0, D->modem_type == MODEM_SCRAMBLE, D->slicer[slice].lfsr);
+		hs_rx_symbol(chan, subchan, slice, demod_out_f > 0, D);
 		pll_dcd_each_symbol2(D, chan, subchan, slice);
 	}
 
@@ -3522,7 +3551,24 @@ static void send_bit_nrzi(int chan, int b)
 		output[chan] = !output[chan];
 	}
 
-	tone_gen_put_bit(chan, output[chan], MODEM_SCRAMBLE);
+	switch (hs_framing[chan])
+	{
+	case HS_FRAMING_MANCHESTER:
+		// Manchester: two chips per bit, TX timing is at the chip rate.
+		// Matches UZ7HO HS SoundModem (HDLC -> NRZI -> Manchester).
+		tone_gen_put_bit(chan, output[chan], 0);
+		tone_gen_put_bit(chan, !output[chan], 0);
+		break;
+
+	case HS_FRAMING_HAPN:
+		// Level here; RUHEncode differentiates it into HAPN pulses.
+		tone_gen_put_bit(chan, output[chan], 0);
+		break;
+
+	default:
+		tone_gen_put_bit(chan, output[chan], MODEM_SCRAMBLE);
+		break;
+	}
 
 	number_of_bits_sent[chan]++;
 }
@@ -3956,8 +4002,40 @@ extern unsigned char  modem_mode[5];
 
 static int dw_upsample[4] = { 1, 1, 1, 1 };
 
+/* HAPN RX: rebuild the NRZ level from the transition pulses the way the
+ * HAPN modem and T. Sailer's sm_hapn4800 do - low-pass, track the pulse
+ * peak, and set the level to the sign of any pulse beyond half the peak,
+ * holding it in between. Unlike integrating, this does not amplify
+ * low-frequency noise. */
+struct hapn_rx_s { float lp1, lp2, peak; int level; };
+static struct hapn_rx_s hapn_rx[4];
+
+static short hapn_level(int chan, short Sample)
+{
+	struct hapn_rx_s * h = &hapn_rx[chan];
+	float a = 0.35f;		// two one-pole sections, ~3.5 kHz at 48 kHz
+	float y, mag;
+
+	h->lp1 += a * (Sample - h->lp1);
+	h->lp2 += a * (h->lp1 - h->lp2);
+	y = h->lp2;
+	mag = y < 0 ? -y : y;
+
+	h->peak = (mag > h->peak) ? mag : h->peak * 0.9995f;
+
+	if (y > 0.5f * h->peak && h->peak > 300.0f)
+		h->level = 1;
+	else if (y < -0.5f * h->peak && h->peak > 300.0f)
+		h->level = 0;
+
+	return h->level ? 8000 : -8000;
+}
+
 void dw9600ProcessSample(int snd_ch, short Sample)
 {
+	if (hs_framing[snd_ch] == HS_FRAMING_HAPN)
+		Sample = hapn_level(snd_ch, Sample);
+
 	demod_9600_process_sample(snd_ch, Sample, dw_upsample[snd_ch], &D[snd_ch]);
 }
 
@@ -3980,6 +4058,8 @@ static void dw_set_tx_timing(int chan, int baud)
  * upsampling factor (1..4), needed when samples per bit is small. */
 void init_HS(int snd_ch, int baud, int upsample, int framing)
 {
+	int symbol_rate;
+
 	modem_mode[snd_ch] = MODE_RUH;
 	tx_bitrate[snd_ch] = rx_baudrate[snd_ch] = baud;
 	dw_upsample[snd_ch] = upsample;
@@ -3992,12 +4072,17 @@ void init_HS(int snd_ch, int baud, int upsample, int framing)
 		was_init[snd_ch] = 1;
 	}
 
-	dw_set_tx_timing(snd_ch, baud);
+	// Manchester runs the modem at the chip rate (2 chips per bit).
+	symbol_rate = (framing == HS_FRAMING_MANCHESTER) ? 2 * baud : baud;
 
-	demod_9600_init(2,
+	dw_set_tx_timing(snd_ch, symbol_rate);
+	memset(&hapn_rx[snd_ch], 0, sizeof hapn_rx[snd_ch]);
+	memset(man_rx[snd_ch], 0, sizeof man_rx[snd_ch]);
+
+	demod_9600_init(framing == HS_FRAMING_G3RUH ? MODEM_SCRAMBLE : MODEM_BASEBAND,
 		48000,
 		upsample,
-		baud,
+		symbol_rate,
 		&D[snd_ch]);
 }
 
@@ -4222,6 +4307,23 @@ extern int ARDOPTXLen[4];			// Length of frame
 extern int ARDOPTXPtr[4];			// Tx Pointer
 
 
+/* HAPN 4800 sends a pulse at each NRZI level change (the level
+ * differentiated), confirmed against UZ7HO HS SoundModem's output and
+ * T. Sailer's sm_hapn4800 driver. Turn the level waveform into that by
+ * differencing over half a bit. */
+static void hapn_differentiate(short * buf, int n, int samples_per_bit)
+{
+	int d = samples_per_bit / 2, i;
+
+	if (d < 1)
+		d = 1;
+	for (i = n - 1; i >= 0; i--)
+	{
+		int prev = (i >= d) ? buf[i - d] : buf[0];
+		buf[i] = (short)((buf[i] - prev) / 2);
+	}
+}
+
 void RUHEncode(unsigned char * Data, int Len, int chan)
 {
 	//	Generate audio samples from frame data
@@ -4283,8 +4385,18 @@ void RUHEncode(unsigned char * Data, int Len, int chan)
 	if (txdcount > 1024)
 		txdcount = 1024;
 
-	while (txdcount--)
-		send_control_nrzi(chan, 0x7e);	// Flag
+	if (hs_framing[chan] == HS_FRAMING_MANCHESTER)
+	{
+		// Original sends NRZI zero bits (alternating level), then one flag
+		while (txdcount--)
+			send_control_nrzi(chan, 0x00);
+		send_control_nrzi(chan, 0x7e);
+	}
+	else
+	{
+		while (txdcount--)
+			send_control_nrzi(chan, 0x7e);	// Flag
+	}
 
 	for (j = 0; j < Len; j++)
 	{
@@ -4299,6 +4411,9 @@ void RUHEncode(unsigned char * Data, int Len, int chan)
 	// do we need tail here??
 
 	send_control_nrzi(chan, 0x7e);	// Flag
+
+	if (hs_framing[chan] == HS_FRAMING_HAPN)
+		hapn_differentiate(ARDOPTXBuffer[chan], SampleNo, 48000 / tx_baudrate[chan]);
 
 	ARDOPTXLen[chan] = SampleNo;
 	ARDOPTXPtr[chan] = 0;

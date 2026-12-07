@@ -8,52 +8,7 @@
 #include "UZ7HOStuff.h"
 #include "hs_modes.h"
 
-void init_HS(int snd_ch, int baud, int upsample, int framing);
-void dw9600ProcessSample(int snd_ch, short Sample);
-void RUHEncode(unsigned char *Data, int Len, int chan);
-
-/* ---- globals normally provided by the rest of the app ---- */
-#define ARDOPBufferSize 12000 * 100
-short ARDOPTXBuffer[4][ARDOPBufferSize];
-int ARDOPTXLen[4], ARDOPTXPtr[4], SampleNo;
-unsigned char modem_mode[5];
-short rx_baudrate[5], txdelay[5];
-unsigned short tx_baudrate[5], tx_bitrate[5];
-int il2p_mode[4];
-TStringList detect_list[5], detect_list_c[5];
-struct TDetector_t DET[nr_emph + 1][16];
-
-void Debugprintf(const char *f, ...) { (void)f; }
-typedef struct { int rec, mark, space; } alevel_stub_t;
-alevel_stub_t demod_get_audio_level(int c, int s) { alevel_stub_t a = { 50, -1, -1 }; (void)c; (void)s; return a; }
-void il2p_rec_bit(int c, int s, int sl, int d) { (void)c; (void)s; (void)sl; (void)d; }
-string *il2p_send_frame(int c, void *pp, int m, int p) { (void)c; (void)pp; (void)m; (void)p; return NULL; }
-void *ax25_new(void) { return NULL; }
-void ax25_delete(void *p) { (void)p; }
-
-string *newString(void) { string *s = calloc(1, sizeof *s); s->Data = malloc(1024); s->AllocatedLength = 1024; return s; }
-void freeString(string *s) { free(s->Data); free(s); }
-string *mystringAdd(string *s, unsigned char *c, int n, const char *f, int l)
-{
-	(void)f; (void)l;
-	if (s->Length + n > s->AllocatedLength) { s->AllocatedLength = s->Length + n + 256; s->Data = realloc(s->Data, s->AllocatedLength); }
-	memcpy(s->Data + s->Length, c, n); s->Length += n; return s;
-}
-int Add(TStringList *L, string *s) { L->Items = realloc(L->Items, (L->Count + 1) * sizeof *L->Items); L->Items[L->Count++] = s; return L->Count; }
-int my_indexof(TStringList *L, string *s)
-{
-	int i;
-	for (i = 0; i < L->Count; i++)
-		if (L->Items[i]->Length == s->Length && !memcmp(L->Items[i]->Data, s->Data, s->Length)) return i;
-	return -1;
-}
-/* AX.25 FCS: CRC-16/X.25 */
-unsigned short get_fcs(unsigned char *d, unsigned short len)
-{
-	unsigned short crc = 0xFFFF; int i, b;
-	for (i = 0; i < len; i++) { crc ^= d[i]; for (b = 0; b < 8; b++) crc = (crc & 1) ? (crc >> 1) ^ 0x8408 : crc >> 1; }
-	return crc ^ 0xFFFF;
-}
+#include "dw_stubs.h"
 
 /* ---- test ---- */
 static int failures;
@@ -131,6 +86,20 @@ int main(void)
 		/* 50 ms txdelay flags + 56+2 bytes + flag (+ <= 20%% bit stuffing) */
 		expect = (int)((m->baud * 0.050 / 8 + 59) * 8 * 48000.0 / m->baud);
 		CHECK(n >= expect && n <= expect * 1.25, "%s: TX length %d samples (expected ~%d)", m->name, n, expect);
+	}
+
+	/* Manchester and HAPN loopback (line coding confirmed against the
+	 * original program's own transmissions, see test_interop_vectors). */
+	{
+		static const int more[] = { SPEED_MAN1200, SPEED_MAN2400, SPEED_MAN3600, SPEED_MAN4800,
+		                            SPEED_MAN7200, SPEED_HAPN4800 };
+		for (r = 0; r < 6; r++)
+		{
+			const hs_mode_t *m = hs_mode_for_speed(more[r]);
+			init_HS(0, m->baud, m->upsample, m->framing);
+			tx_baudrate[0] = m->baud; txdelay[0] = 50;
+			CHECK(loop(0, 0, m->baud, 1500.0, &n), "%s: frame decoded with noise", m->name);
+		}
 	}
 
 	/* Runtime speed change on channel B: 2400 -> 9600. Upstream kept the
