@@ -4422,12 +4422,36 @@ void RUHEncode(unsigned char * Data, int Len, int chan)
 	send_data_nrzi(chan, (CRC & 0xff));
 	send_data_nrzi(chan, (CRC >> 8));
 
-	// do we need tail here??
+	// Closing flag plus TX tail. With a single flag the receiver's filter and
+	// clock recovery may not see the flag before the audio stops, so frames
+	// were lost depending on bit timing. Send txtail worth, at least 2 more.
 
 	send_control_nrzi(chan, 0x7e);	// Flag
 
+	txdcount = (txtail[chan] * tx_baudrate[chan]) / 8000;
+
+	if (txdcount < 2)
+		txdcount = 2;
+	if (txdcount > 256)
+		txdcount = 256;
+
+	while (txdcount--)
+		send_control_nrzi(chan, 0x7e);
+
 	if (hs_framing[chan] == HS_FRAMING_HAPN)
 		hapn_differentiate(ARDOPTXBuffer[chan], SampleNo, 48000 / tx_baudrate[chan]);
+
+	// ARDOPSendToCard sends whole blocks, so silence the rest of the last
+	// block (it held samples left over from an earlier, longer frame).
+
+	if (SampleNo < ARDOPBufferSize)
+	{
+		int clear = ARDOPBufferSize - SampleNo;
+
+		if (clear > 16384)
+			clear = 16384;
+		memset(&ARDOPTXBuffer[chan][SampleNo], 0, clear * sizeof(short));
+	}
 
 	ARDOPTXLen[chan] = SampleNo;
 	ARDOPTXPtr[chan] = 0;

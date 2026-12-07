@@ -87,8 +87,14 @@ Settings are stored in `QtSoundModem.ini` in the working directory.
 Fixes over upstream QtSoundModem that matter for the high-speed modes:
 48 kHz is now selected in headless mode too, the PulseAudio and OSS
 backends open the device at the selected rate (they were fixed at 12 kHz),
-12→48 kHz TX upsampling no longer drops samples, and G3RUH TX timing is
-set per channel (including C/D).
+12→48 kHz TX upsampling no longer drops samples, G3RUH TX timing is
+set per channel (including C/D), PulseAudio waits for the end of a
+transmission instead of discarding its last ~70 ms, the high-speed modes
+send TX-tail flags (and no stale audio) after the frame, and negative
+overshoot in the AFSK/PSK modulators is limited instead of wrapping round.
+
+Mixed modes were checked end to end: two instances over a PipeWire null
+sink, A = AFSK 1200 and B = G3RUH 9600, 20 of 20 frames received.
 
 ## CI
 

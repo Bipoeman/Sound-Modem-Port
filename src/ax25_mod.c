@@ -1778,6 +1778,11 @@ void modulator(UCHAR snd_ch, int buf_size)
 			else if (Sample > txmax)
 				txmax = Sample;
 
+			if (Sample > 32767)
+				Sample = 32767;
+			else if (Sample < -32767)
+				Sample = -32767;
+
 			SampleSink(modemtoSoundLR[snd_ch], Sample);
 		}
 	}
@@ -1820,8 +1825,21 @@ void modulator(UCHAR snd_ch, int buf_size)
 		{
 			Sample = tx_BPF_buf[snd_ch][i] * amplitude;
 
+			// Reduce amplitude on overshoot in either direction. Only the
+			// positive side was handled, so a negative peak below -32768
+			// wrapped round to a large positive sample in SampleSink.
+
 			if (Sample < txmin)
+			{
 				txmin = Sample;
+
+				if (txmin < -32767)
+				{
+					amplitude = amplitude * -32767 / txmin;
+					txmin = -32767;
+					Sample = -32767;
+				}
+			}
 			else if (Sample > txmax)
 			{
 				txmax = Sample;

@@ -10,7 +10,7 @@
 short ARDOPTXBuffer[4][ARDOPBufferSize];
 int ARDOPTXLen[4], ARDOPTXPtr[4], SampleNo;
 unsigned char modem_mode[5];
-short rx_baudrate[5], txdelay[5];
+short rx_baudrate[5], txdelay[5], txtail[5];
 unsigned short tx_baudrate[5], tx_bitrate[5];
 int il2p_mode[4];
 TStringList detect_list[5], detect_list_c[5];

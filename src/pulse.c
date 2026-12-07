@@ -514,6 +514,10 @@ void pulse_flush()
 	if (spp == 0)
 		return;
 
-	if (ppa_simple_flush(spp, &error) < 0)
-		printf("Pulse pa_simple_flush() failed: %s\n", ppa_strerror(error));
+	// Wait until everything written has been played. This used
+	// pa_simple_flush, which discards the queued audio, cutting off the
+	// end of every transmission (the whole frame at G3RUH 9600).
+
+	if (ppa_simple_drain(spp, &error) < 0)
+		printf("Pulse pa_simple_drain() failed: %s\n", ppa_strerror(error));
 }
