@@ -161,10 +161,11 @@ void RHPLinkClosed(TAX25Port *p, int ch) { (void)p;(void)ch; }
 int RHPLinkRXED(TAX25Port *p, int ch, unsigned char *d, string *s) { (void)p;(void)ch;(void)d;(void)s; return 0; }
 
 #ifdef WIN32
-#include <windows.h>
-LARGE_INTEGER Frequency;
-LARGE_INTEGER StartTicks;
-LARGE_INTEGER NewTicks;
+/* Match LARGE_INTEGER globals referenced by ARDOPC.c on WIN32 without
+ * pulling <windows.h> after UZ7HOStuff.h's BOOL/UCHAR/UINT macros. */
+long long Frequency;
+long long StartTicks;
+long long NewTicks;
 #else
 int stricmp(const char *a, const char *b) { return strcasecmp(a, b); }
 #endif
