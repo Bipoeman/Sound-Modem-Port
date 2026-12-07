@@ -1,13 +1,24 @@
 /build*/
 /out/
+/stage/
+/AppDir/
+/dist/
 *.o
 *.obj
 *.user
 *.bak
 *.aps
+*.AppImage
+soundmodem-*.tar.gz
+soundmodem-*.zip
+/soundmodem.png
 .vs/
 .vscode/
 CMakeUserPresets.json
 vcpkg_installed/
+# Runtime config and logs generated when running from the repo root.
+/QtSoundModem.ini
+Tracelog.txt
+*.log
 # Reference binaries are kept locally only, never committed/shipped.
 /original/
