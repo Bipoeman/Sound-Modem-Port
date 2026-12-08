@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(SoundModemPort VERSION 0.1.1 LANGUAGES C CXX)
+project(SoundModemPort VERSION 0.2.0 LANGUAGES C CXX)
 
 # Unified port of UZ7HO SoundModem 1.14 + High-Speed SoundModem 0.27,
 # based on G8BPQ's QtSoundModem (GPL-3.0-or-later).
