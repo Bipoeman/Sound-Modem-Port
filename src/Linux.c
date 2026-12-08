@@ -197,7 +197,7 @@ void PlatformSleep(int mS)
 
 // PTT via GPIO code
 
-#ifdef __ARM_ARCH
+#if defined(__ARM_ARCH) && !defined(__APPLE__)	// Raspberry Pi GPIO (not Apple Silicon)
 
 #define PI_INPUT  0
 #define PI_OUTPUT 1

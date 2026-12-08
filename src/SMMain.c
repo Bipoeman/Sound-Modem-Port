@@ -1192,7 +1192,7 @@ void OpenPTTPort()
 		{
 			// Initialise GPIO for PTT if available
 
-#ifdef __ARM_ARCH
+#if defined(__ARM_ARCH) && !defined(__APPLE__)	// Raspberry Pi GPIO (not Apple Silicon)
 
 			if (gpioInitialise() == 0)
 			{
@@ -1335,7 +1335,7 @@ void RadioPTT(int snd_ch, BOOL PTTState)
 
 	UpdatePTTStats(snd_ch, PTTState);
 
-#ifdef __ARM_ARCH
+#if defined(__ARM_ARCH) && !defined(__APPLE__)	// Raspberry Pi GPIO (not Apple Silicon)
 	if (useGPIO)
 	{
 		if (DualPTT && modemtoSoundLR[snd_ch] == 1)

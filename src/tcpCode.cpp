@@ -1275,11 +1275,7 @@ __declspec(dllimport) unsigned short __stdcall ntohs(__in unsigned short hostsho
 #else
 
 #include <stdint.h>
-
-uint32_t htonl(uint32_t hostlong);
-uint16_t htons(uint16_t hostshort);
-uint32_t ntohl(uint32_t netlong);
-uint16_t ntohs(uint16_t netshort);
+#include <arpa/inet.h>		// htons etc. (macros on macOS, so don't declare them)
 
 #endif 
 
@@ -1497,6 +1493,7 @@ void SHA1ProcessMessageBlock(SHA1Context *);
 void SHA1PadMessage(SHA1Context *);
 
 
+#ifdef WIN32		// elsewhere htonl comes from <arpa/inet.h>
 uint32_t htonl(uint32_t x)
 {
 #if BYTE_ORDER == LITTLE_ENDIAN
@@ -1506,6 +1503,7 @@ uint32_t htonl(uint32_t x)
 	return x;
 #endif
 }
+#endif
 void SHA1Reset(SHA1Context *context)
 {
 	context->Length_Low = 0;

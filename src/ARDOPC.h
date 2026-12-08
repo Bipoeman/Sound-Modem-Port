@@ -122,7 +122,7 @@ unsigned int getTicks();
 #endif
 #endif
 
-#ifdef __ARM_ARCH
+#if defined(__ARM_ARCH) && !defined(__APPLE__)
 #ifndef TEENSY
 #define ARMLINUX
 #endif
