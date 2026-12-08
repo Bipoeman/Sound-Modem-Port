@@ -112,10 +112,46 @@ jobs:
           name: soundmodem-windows-x64
           path: soundmodem-windows-x64.zip
 
+  macos:
+    name: macOS (Apple Silicon)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install qt@5 fftw ninja pkg-config
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)"
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          mkdir dist
+          cp -R build/SoundModem.app dist/
+          "$(brew --prefix qt@5)/bin/macdeployqt" dist/SoundModem.app
+          # Ad-hoc signature: free, lets Apple Silicon run it (no notarisation).
+          codesign --force --deep --sign - dist/SoundModem.app
+          codesign --verify --deep --strict dist/SoundModem.app
+          cp LICENSE NOTICE README.md dist/
+          hdiutil create -volname SoundModem -srcfolder dist -ov -format UDZO soundmodem-macos-arm64.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundmodem-macos-arm64
+          path: soundmodem-macos-arm64.dmg
+
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ linux, windows ]
+    needs: [ linux, windows, macos ]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

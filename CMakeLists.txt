@@ -12,6 +12,15 @@ set(CMAKE_AUTORCC ON)
 
 option(SMP_BUILD_TESTS "Build modem loopback tests" ON)
 
+# Sound card through Qt Multimedia instead of ALSA/OSS/PulseAudio. Always on
+# for macOS (Core Audio); can be turned on for Linux to test that code path.
+if(APPLE)
+  set(SMP_QT_AUDIO_DEFAULT ON)
+else()
+  set(SMP_QT_AUDIO_DEFAULT OFF)
+endif()
+option(SMP_QT_AUDIO "Use the Qt Multimedia sound backend" ${SMP_QT_AUDIO_DEFAULT})
+
 # Upstream audio code uses the Qt 5 QAudioDeviceInfo API, so Qt 5.15 is required.
 find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Widgets Network SerialPort Multimedia)
 
@@ -46,6 +55,8 @@ set(GUI_SOURCES
 
 if(WIN32)
   set(PLATFORM_SOURCES Waveout.c hid.c)
+elseif(SMP_QT_AUDIO)
+  set(PLATFORM_SOURCES qtaudio.cpp Linux.c)
 else()
   set(PLATFORM_SOURCES ALSASound.c pulse.c audio.c Linux.c)
 endif()
@@ -72,6 +83,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(smp_core PRIVATE
     -fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types)
 endif()
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  # Clang 16+ makes these errors by default; the upstream C code relies on them.
+  target_compile_options(smp_core PRIVATE -Wno-incompatible-function-pointer-types)
+endif()
+if(SMP_QT_AUDIO)
+  target_compile_definitions(smp_core PRIVATE SMP_QT_AUDIO)
+endif()
 
 set(GUI_SRCS ${GUI_SOURCES} ${PLATFORM_SOURCES})
 list(TRANSFORM GUI_SRCS PREPEND ${SRC_DIR}/)
@@ -94,6 +112,9 @@ if(WIN32)
     WIN32 _WINDOWS UNICODE _UNICODE _ENABLE_EXTENDED_ALIGNED_STORAGE
     _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
   target_link_libraries(smp_gui PUBLIC winmm setupapi ws2_32 shell32)
+elseif(SMP_QT_AUDIO)
+  target_compile_definitions(smp_gui PUBLIC SMP_QT_AUDIO)
+  target_link_libraries(smp_gui PUBLIC ${CMAKE_DL_LIBS} m pthread)
 else()
   find_package(ALSA REQUIRED)
   target_link_libraries(smp_gui PUBLIC ALSA::ALSA ${CMAKE_DL_LIBS} m pthread)
@@ -103,16 +124,31 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(smp_gui PUBLIC
     $<$<COMPILE_LANGUAGE:C>:-fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types>)
 endif()
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  target_compile_options(smp_gui PUBLIC $<$<COMPILE_LANGUAGE:C>:-Wno-incompatible-function-pointer-types>)
+endif()
 
 set(APP_SOURCES ${SRC_DIR}/main.cpp)
 if(WIN32)
   list(APPEND APP_SOURCES ${SRC_DIR}/QtSoundModem.rc)
 endif()
 
-add_executable(soundmodem WIN32 $<TARGET_OBJECTS:smp_core> $<TARGET_OBJECTS:smp_gui> ${APP_SOURCES})
+add_executable(soundmodem WIN32 MACOSX_BUNDLE $<TARGET_OBJECTS:smp_core> $<TARGET_OBJECTS:smp_gui> ${APP_SOURCES})
 target_link_libraries(soundmodem PRIVATE smp_gui)
 
-install(TARGETS soundmodem RUNTIME DESTINATION bin)
+if(APPLE)
+  # SoundModem.app; the Info.plist asks for microphone access, without
+  # which macOS silently records nothing.
+  set_target_properties(soundmodem PROPERTIES
+    OUTPUT_NAME SoundModem
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in
+    MACOSX_BUNDLE_GUI_IDENTIFIER io.github.bipoeman.soundmodemport
+    MACOSX_BUNDLE_BUNDLE_NAME SoundModem
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
+endif()
+
+install(TARGETS soundmodem RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 
 if(SMP_BUILD_TESTS)
   enable_testing()

@@ -172,6 +172,11 @@ void getSettings()
 	PSKRect = settings->value("PSKWindow").toRect();
 
 	SoundMode = settings->value("Init/SoundMode", 0).toInt();
+
+#ifdef SMP_QT_AUDIO
+	if (SoundMode != 3)			// only the Qt sound card backend (0) and UDP (3) exist
+		SoundMode = 0;
+#endif
 	UDPClientPort = settings->value("Init/UDPClientPort", 8888).toInt();
 	UDPServerPort = settings->value("Init/UDPServerPort", 8884).toInt();
 	TXPort = settings->value("Init/TXPort", UDPServerPort).toInt();

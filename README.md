@@ -1,6 +1,6 @@
 # SoundModem Port
 
-A cross-platform (Linux / Windows) sound-card packet modem that combines
+A cross-platform (Linux / Windows / macOS) sound-card packet modem that combines
 **UZ7HO SoundModem 1.14** and **UZ7HO High-Speed SoundModem 0.27** in one
 program. Each channel (A/B, and C/D) can run any mode from either original,
 e.g. A = AFSK 1200 and B = G3RUH 9600 at the same time. It keeps the AGW
@@ -78,6 +78,30 @@ and dialog (sound over UDP on localhost, so no sound card or radio is used).
 To watch it run on your desktop: `SMP_GUI_TEST_VISIBLE=1 build/tests/test_gui`.
 
 Windows: see `.github/workflows/build.yml` (MSVC + Qt 5.15.2 + vcpkg `fftw3`).
+
+macOS (Apple Silicon), with [Homebrew](https://brew.sh):
+
+```sh
+brew install qt@5 fftw ninja pkg-config
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)"
+cmake --build build
+ctest --test-dir build
+open build/SoundModem.app
+```
+
+On macOS the sound card is used through Core Audio (Qt Multimedia) and always
+runs at 48 kHz; the 12 kHz modes are resampled. **Settings → Setup Devices**
+shows it as "Core Audio" (plus UDP). Settings and logs are kept in
+`~/Library/Application Support/SoundModem/` unless `--config FILE` is given.
+macOS asks for microphone permission on first start; allow it, or nothing is
+received. CM108 USB PTT isn't supported on macOS; use serial RTS/DTR, CAT,
+rigctld (HAMLIB) or FLRig. The same backend can be tried on Linux with
+`-DSMP_QT_AUDIO=ON`.
+
+The release `.dmg` is not notarised (that needs a paid Apple developer
+account). The first time, macOS will refuse to open it: open
+**System Settings → Privacy & Security** and click **Open Anyway**, or run
+`xattr -dr com.apple.quarantine /Applications/SoundModem.app`.
 
 ## Running
 

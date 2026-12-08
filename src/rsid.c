@@ -29,7 +29,7 @@
 // ----------------------------------------------------------------------------
 
 
-#include <malloc.h>
+#include <stdlib.h>
 
 #include "rsid.h"
 #include <math.h>

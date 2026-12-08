@@ -28,10 +28,12 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 #include "hs_modes.h"
 #include "hs_sat.h"
 #include "smp_settings.h"
+#include <QDir>
 
 extern "C" void hs_sat_app_sink(int chan, const char * tag, const unsigned char * data, int len);
 
 extern "C" int nonGUIMode;
+extern "C" int SoundMode;
 
 extern void getSettings();
 extern void saveSettings();
@@ -51,6 +53,7 @@ int main(int argc, char *argv[])
 	char Title[128];
 	QString Response;
 	const char * importFile = NULL;
+	bool configGiven = false;
 
 	// Arguments, in any order:
 	//   nogui                 run without the GUI (AGW/KISS server only)
@@ -64,7 +67,10 @@ int main(int argc, char *argv[])
 		if (strcmp(argv[i], "nogui") == 0)
 			nonGUIMode = 1;
 		else if (strcmp(argv[i], "--config") == 0 && i + 1 < argc)
+		{
 			smpConfigFile = QString::fromLocal8Bit(argv[++i]);
+			configGiven = true;
+		}
 		else if (strcmp(argv[i], "--import") == 0 && i + 1 < argc)
 			importFile = argv[++i];
 		else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
@@ -93,6 +99,20 @@ int main(int argc, char *argv[])
 	else
 		a = new QApplication(argc, argv);			// GUI version
 
+#ifdef __APPLE__
+	// An app opened from Finder starts in "/", which isn't writable. Keep
+	// settings and logs in ~/Library/Application Support/SoundModem instead.
+	if (!configGiven)
+	{
+		QString dir = QDir::homePath() + "/Library/Application Support/SoundModem";
+
+		QDir().mkpath(dir);
+		QDir::setCurrent(dir);
+	}
+#else
+	(void)configGiven;
+#endif
+
 	if (importFile)
 	{
 		QString report;
@@ -109,9 +129,9 @@ int main(int argc, char *argv[])
 	// Choose 12K or 48K before audio starts. Upstream decided this only in
 	// the GUI window's constructor, so in nogui mode G3RUH and the other
 	// high-speed modes ran at 12K and could not work.
-	using48000 = 0;
-	ReceiveSize = 512;
-	SendSize = 1024;
+	using48000 = SMP_CARD_ALWAYS_48K && SoundMode != 3;
+	ReceiveSize = using48000 ? 2048 : 512;
+	SendSize = using48000 ? 4096 : 1024;
 
 	for (int i = 0; i < 4; i++)
 	{

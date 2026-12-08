@@ -688,9 +688,9 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 
 	hs_sat_sink = hs_sat_app_sink;		// satellite frames -> KISS + monitor
 
-	using48000 = 0;			// Set if using 48K sample rate (ie RUH Modem active)
-	ReceiveSize = 512;
-	SendSize = 1024;		// 100 mS for now
+	using48000 = SMP_CARD_ALWAYS_48K && SoundMode != 3;	// Set if using 48K sample rate (ie RUH Modem active)
+	ReceiveSize = using48000 ? 2048 : 512;
+	SendSize = using48000 ? 4096 : 1024;		// 100 mS
 
 	for (int i = 0; i < 4; i++)
 	{
@@ -1230,9 +1230,9 @@ void CheckforChanges(int Mode, int OldMode)
 
 	// See if need to switch beween 12000 and 48000
 
-	using48000 = 0;			// Set if using 48K sample rate (ie RUH Modem active)
-	ReceiveSize = 512;
-	SendSize = 1024;		// 100 mS for now
+	using48000 = SMP_CARD_ALWAYS_48K && SoundMode != 3;	// Set if using 48K sample rate (ie RUH Modem active)
+	ReceiveSize = using48000 ? 2048 : 512;
+	SendSize = using48000 ? 4096 : 1024;		// 100 mS
 
 	for (int i = 0; i < 4; i++)
 	{
@@ -2475,7 +2475,23 @@ void QtSoundModem::doDevices()
 		Dev->QSOUND->setChecked(1);
 	}
 
-#ifdef WIN32
+#if defined(SMP_QT_AUDIO)
+	// One sound card backend (Qt Multimedia / Core Audio) plus UDP.
+#ifdef __APPLE__
+	Dev->ALSA->setText("Core Audio");
+#else
+	Dev->ALSA->setText("Qt Audio");
+#endif
+	Dev->OSS->setVisible(0);
+	Dev->PULSE->setVisible(0);
+	Dev->QSOUND->setVisible(0);
+	Dev->onlyMixSnoop->setVisible(0);
+
+	if (SoundMode == 3)
+		Dev->UDP->setChecked(1);
+	else
+		Dev->ALSA->setChecked(1);
+#elif defined(WIN32)
 	Dev->ALSA->setText("WaveOut");
 	Dev->OSS->setVisible(0);
 	Dev->PULSE->setVisible(0);

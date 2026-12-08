@@ -727,11 +727,13 @@ short * SendtoCard(short * buf, int n)
 	}
 
 
+#ifndef SMP_QT_AUDIO
 	if (SoundMode == 1)			// OSS
 		oss_write(buf, n);
 	else if (SoundMode == 2)	// Pulse
 		pulse_write(buf, n);
 	else
+#endif
 		SoundCardWrite(buf, n);
 
 	return buf;

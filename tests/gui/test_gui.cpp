@@ -1034,6 +1034,9 @@ int main(int argc, char *argv[])
 	deadline = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::steady_clock::now().time_since_epoch()).count() + 240;
 
+	// Keep the menu bar inside the window on macOS too, so it can be clicked.
+	QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+
 	// Start the tests once the app's event loop is running.
 	qAddPreRoutine([] { QMetaObject::invokeMethod(qApp, runTests, Qt::QueuedConnection); });
 

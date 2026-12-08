@@ -45,6 +45,15 @@ int hs_speed_available(int speed);
 /* Map a hs_soundmodem.ini ModemTypeN value to a SPEED_*, or -1. */
 int hs_speed_from_hs_index(int hs_index);
 
+/* With the Qt Multimedia sound backend (macOS) the sound card always runs at
+ * 48 kHz: every Core Audio device supports it, and 12 kHz modems go through
+ * the 48k<->12k resampler. UDP sound (SoundMode 3) keeps the normal rule. */
+#ifdef SMP_QT_AUDIO
+#define SMP_CARD_ALWAYS_48K 1
+#else
+#define SMP_CARD_ALWAYS_48K 0
+#endif
+
 /* Framing in use on each channel (valid when modem_mode is MODE_RUH). */
 extern hs_framing_t hs_framing[4];
 
