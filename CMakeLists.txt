@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(SoundModemPort VERSION 0.1.0 LANGUAGES C CXX)
+project(SoundModemPort VERSION 0.1.1 LANGUAGES C CXX)
 
 # Unified port of UZ7HO SoundModem 1.14 + High-Speed SoundModem 0.27,
 # based on G8BPQ's QtSoundModem (GPL-3.0-or-later).
@@ -36,15 +36,16 @@ set(CORE_SOURCES
   modes_names.c hs_modes.c hs_sat.c resample.c
 )
 
+# Everything in the GUI app except main(), so the GUI test can link it too.
 set(GUI_SOURCES
-  main.cpp QtSoundModem.cpp QtSoundModem.h Config.cpp smp_settings.cpp smp_settings.h ShowFilter.cpp
+  QtSoundModem.cpp QtSoundModem.h Config.cpp smp_settings.cpp smp_settings.h ShowFilter.cpp
   tcpCode.cpp tcpCode.h 6pack.cpp
   QtSoundModem.ui ModemDialog.ui devicesDialog.ui filterWindow.ui calibrateDialog.ui
   QtSoundModem.qrc
 )
 
 if(WIN32)
-  set(PLATFORM_SOURCES Waveout.c hid.c QtSoundModem.rc)
+  set(PLATFORM_SOURCES Waveout.c hid.c)
 else()
   set(PLATFORM_SOURCES ALSASound.c pulse.c audio.c Linux.c)
 endif()
@@ -72,35 +73,44 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     -fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types)
 endif()
 
-set(APP_SOURCES ${GUI_SOURCES} ${PLATFORM_SOURCES})
-list(TRANSFORM APP_SOURCES PREPEND ${SRC_DIR}/)
+set(GUI_SRCS ${GUI_SOURCES} ${PLATFORM_SOURCES})
+list(TRANSFORM GUI_SRCS PREPEND ${SRC_DIR}/)
 
-add_executable(soundmodem WIN32 $<TARGET_OBJECTS:smp_core> ${APP_SOURCES})
-target_include_directories(soundmodem PRIVATE ${SRC_DIR})
-target_link_libraries(soundmodem PRIVATE
+add_library(smp_gui OBJECT ${GUI_SRCS})
+# PUBLIC autogen dir: main.cpp and the GUI test include the generated ui_*.h.
+target_include_directories(smp_gui PUBLIC ${SRC_DIR} ${CMAKE_CURRENT_BINARY_DIR}/smp_gui_autogen/include)
+target_link_libraries(smp_gui PUBLIC
   Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::SerialPort Qt5::Multimedia
   smp_fec)
 
 if(TARGET FFTW3::fftw3f)
-  target_link_libraries(soundmodem PRIVATE FFTW3::fftw3f)
+  target_link_libraries(smp_gui PUBLIC FFTW3::fftw3f)
 else()
-  target_link_libraries(soundmodem PRIVATE PkgConfig::FFTW3F)
+  target_link_libraries(smp_gui PUBLIC PkgConfig::FFTW3F)
 endif()
 
 if(WIN32)
-  target_compile_definitions(soundmodem PRIVATE
+  target_compile_definitions(smp_gui PUBLIC
     WIN32 _WINDOWS UNICODE _UNICODE _ENABLE_EXTENDED_ALIGNED_STORAGE
     _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
-  target_link_libraries(soundmodem PRIVATE winmm setupapi ws2_32 shell32)
+  target_link_libraries(smp_gui PUBLIC winmm setupapi ws2_32 shell32)
 else()
   find_package(ALSA REQUIRED)
-  target_link_libraries(soundmodem PRIVATE ALSA::ALSA ${CMAKE_DL_LIBS} m pthread)
+  target_link_libraries(smp_gui PUBLIC ALSA::ALSA ${CMAKE_DL_LIBS} m pthread)
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-  target_compile_options(soundmodem PRIVATE
+  target_compile_options(smp_gui PUBLIC
     $<$<COMPILE_LANGUAGE:C>:-fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types>)
 endif()
+
+set(APP_SOURCES ${SRC_DIR}/main.cpp)
+if(WIN32)
+  list(APPEND APP_SOURCES ${SRC_DIR}/QtSoundModem.rc)
+endif()
+
+add_executable(soundmodem WIN32 $<TARGET_OBJECTS:smp_core> $<TARGET_OBJECTS:smp_gui> ${APP_SOURCES})
+target_link_libraries(soundmodem PRIVATE smp_gui)
 
 install(TARGETS soundmodem RUNTIME DESTINATION bin)
 

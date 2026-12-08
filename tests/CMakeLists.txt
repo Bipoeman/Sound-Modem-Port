@@ -109,3 +109,15 @@ add_test(NAME sat_loopback COMMAND ${CMAKE_COMMAND}
 # Developer tools (not tests): decode/encode WAVs for one HS mode.
 smp_modem_program(wavdecode tools/wavdecode.c)
 smp_modem_program(wavencode tools/wavencode.c)
+
+# Drives the real GUI (offscreen) through menus and dialogs. Linux only for
+# now: Windows CI would need the offscreen platform plugin deployed.
+if(NOT WIN32)
+  find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
+  add_executable(test_gui gui/test_gui.cpp gui/app_main.cpp
+    $<TARGET_OBJECTS:smp_core> $<TARGET_OBJECTS:smp_gui>)
+  set_target_properties(test_gui PROPERTIES AUTOMOC ON)
+  target_link_libraries(test_gui PRIVATE smp_gui Qt5::Test)
+  add_test(NAME gui COMMAND test_gui)
+  set_tests_properties(gui PROPERTIES TIMEOUT 300 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()

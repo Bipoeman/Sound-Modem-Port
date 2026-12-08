@@ -70,8 +70,12 @@ sudo apt install cmake ninja-build qtbase5-dev libqt5serialport5-dev \
   qtmultimedia5-dev libfftw3-dev libasound2-dev libpulse-dev
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build        # FEC, resampler, mode table, loopback, interop + satellite vectors
+ctest --test-dir build        # FEC, resampler, mode table, loopback, interop + satellite vectors, GUI
 ```
+
+The `gui` test starts the real window offscreen and clicks through every menu
+and dialog (sound over UDP on localhost, so no sound card or radio is used).
+To watch it run on your desktop: `SMP_GUI_TEST_VISIBLE=1 build/tests/test_gui`.
 
 Windows: see `.github/workflows/build.yml` (MSVC + Qt 5.15.2 + vcpkg `fftw3`).
 

@@ -58,6 +58,18 @@ along with QtSoundModem.  If not, see http://www.gnu.org/licenses
 
 #include <time.h>
 
+// Copy text from a dialog field into a fixed-size C string, truncating it to
+// fit. The fields used to be copied with strcpy, so overlong text overflowed.
+static void copyField(char *dst, size_t size, const QByteArray &text)
+{
+	size_t n = qMin(size - 1, size_t(text.size()));
+
+	memcpy(dst, text.constData(), n);
+	dst[n] = 0;
+}
+
+#define COPY_FIELD(dst, text) copyField(dst, sizeof(dst), text)
+
 QImage *Constellation[4];
 QImage *Waterfall = 0;
 QLabel *DCDLabel[4];
@@ -733,7 +745,7 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 		ui.modeC->addItem(modes_name[i]);
 		ui.modeD->addItem(modes_name[i]);
 
-		if (!hs_speed_available(i))
+		if (!hs_speed_available(i) || strcmp(modes_name[i], "Not Available") == 0)
 		{
 			// Listed for completeness but framing not implemented yet
 			QComboBox * boxes[4] = { ui.modeA, ui.modeB, ui.modeC, ui.modeD };
@@ -885,7 +897,7 @@ QtSoundModem::QtSoundModem(QWidget *parent) : QMainWindow(parent)
 	RXOffsetLabel = ui.RXOffsetLabel;
 	RXOffset = ui.RXOffset;
 
-	connect(ui.DCDSlider, SIGNAL(sliderMoved(int)), this, SLOT(clickedSlotI(int)));
+	connect(ui.DCDSlider, SIGNAL(valueChanged(int)), this, SLOT(clickedSlotI(int)));
 	connect(ui.RXOffset, SIGNAL(valueChanged(int)), this, SLOT(clickedSlotI(int)));
 
 	QObject::connect(t, SIGNAL(sendtoTrace(char *, int)), this, SLOT(sendtoTrace(char *, int)), Qt::QueuedConnection);
@@ -1428,6 +1440,42 @@ void QtSoundModem::clickedSlot()
 		return;
 	}
 
+	if (strcmp(Name, "showBPF_C") == 0)
+	{
+		doFilter(2, 0);
+		return;
+	}
+
+	if (strcmp(Name, "showTXBPF_C") == 0)
+	{
+		doFilter(2, 1);
+		return;
+	}
+
+	if (strcmp(Name, "showLPF_C") == 0)
+	{
+		doFilter(2, 2);
+		return;
+	}
+
+	if (strcmp(Name, "showBPF_D") == 0)
+	{
+		doFilter(3, 0);
+		return;
+	}
+
+	if (strcmp(Name, "showTXBPF_D") == 0)
+	{
+		doFilter(3, 1);
+		return;
+	}
+
+	if (strcmp(Name, "showLPF_D") == 0)
+	{
+		doFilter(3, 2);
+		return;
+	}
+
 	if (strcmp(Name, "Low_A") == 0)
 	{
 		handleButton(0, 1);
@@ -1609,7 +1657,7 @@ void QtSoundModem::doModems()
 	Dlg->LPFWidthB->setText(valChar);
 	sprintf(valChar, "%d", lpf[2]);
 	Dlg->LPFWidthC->setText(valChar);
-	sprintf(valChar, "%d", lpf[4]);
+	sprintf(valChar, "%d", lpf[3]);
 	Dlg->LPFWidthD->setText(valChar);
 
 	sprintf(valChar, "%d", BPF_tap[0]);
@@ -1790,6 +1838,13 @@ void QtSoundModem::doModems()
 	Dlg->RSID_3_SETMODEM->setChecked(RSID_SetModem[2]);
 	Dlg->RSID_4_SETMODEM->setChecked(RSID_SetModem[3]);
 	
+	Dlg->CWIDCall->setMaxLength(qMin(Dlg->CWIDCall->maxLength(), int(sizeof(CWIDCall)) - 1));
+	Dlg->CWIDMark->setMaxLength(sizeof(CWIDMark) - 1);
+	Dlg->DigiCallsA->setMaxLength(sizeof(MyDigiCall[0]) - 1);
+	Dlg->DigiCallsB->setMaxLength(sizeof(MyDigiCall[1]) - 1);
+	Dlg->DigiCallsC->setMaxLength(sizeof(MyDigiCall[2]) - 1);
+	Dlg->DigiCallsD->setMaxLength(sizeof(MyDigiCall[3]) - 1);
+
 	connect(Dlg->showBPF_A, SIGNAL(released()), this, SLOT(clickedSlot()));
 	connect(Dlg->showTXBPF_A, SIGNAL(released()), this, SLOT(clickedSlot()));
 	connect(Dlg->showLPF_A, SIGNAL(released()), this, SLOT(clickedSlot()));
@@ -2010,8 +2065,8 @@ void QtSoundModem::modemSave()
 	recovery[3] = Dlg->recoverBitD->currentIndex();
 
 
-	strcpy(CWIDCall, Dlg->CWIDCall->text().toUtf8().toUpper());
-	strcpy(CWIDMark, Dlg->CWIDMark->text().toUtf8().toUpper());
+	COPY_FIELD(CWIDCall, Dlg->CWIDCall->text().toUtf8().toUpper());
+	COPY_FIELD(CWIDMark, Dlg->CWIDMark->text().toUtf8().toUpper());
 	CWIDInterval = Dlg->CWIDInterval->text().toInt();
 	CWIDType = Dlg->radioButton_2->isChecked();
 
@@ -2039,16 +2094,16 @@ void QtSoundModem::modemSave()
 	RSID_SetModem[3] = Dlg->RSID_4_SETMODEM->isChecked();
 
 	Q = Dlg->DigiCallsA->text();
-	strcpy(MyDigiCall[0], Q.toString().toUtf8().toUpper());
+	COPY_FIELD(MyDigiCall[0], Q.toString().toUtf8().toUpper());
 
 	Q = Dlg->DigiCallsB->text();
-	strcpy(MyDigiCall[1], Q.toString().toUtf8().toUpper());
+	COPY_FIELD(MyDigiCall[1], Q.toString().toUtf8().toUpper());
 
 	Q = Dlg->DigiCallsC->text();
-	strcpy(MyDigiCall[2], Q.toString().toUtf8().toUpper());
+	COPY_FIELD(MyDigiCall[2], Q.toString().toUtf8().toUpper());
 
 	Q = Dlg->DigiCallsD->text();
-	strcpy(MyDigiCall[3], Q.toString().toUtf8().toUpper());
+	COPY_FIELD(MyDigiCall[3], Q.toString().toUtf8().toUpper());
 
 	int i;
 
@@ -2182,7 +2237,7 @@ void QtSoundModem::PTTPortChanged(int Selected)
 	UNUSED(Selected);
 
 	QVariant Q = Dev->PTTPort->currentText();
-	strcpy(NewPTTPort, Q.toString().toUtf8());
+	COPY_FIELD(NewPTTPort, Q.toString().toUtf8());
 
 	Dev->RTSDTR->setVisible(false);
 	Dev->CAT->setVisible(false);
@@ -2203,6 +2258,11 @@ void QtSoundModem::PTTPortChanged(int Selected)
 
 	Dev->CM108Label->setVisible(false);
 	Dev->VIDPID->setVisible(false);
+
+	if (strcmp(NewPTTPort, "HAMLIB") == 0 || strcmp(NewPTTPort, "FLRIG") == 0)
+		Dev->PTTOn->setMaxLength(31);		// HamLibHost / FLRigHost
+	else
+		Dev->PTTOn->setMaxLength(sizeof(PTTOnString) - 1);
 
 	if (strcmp(NewPTTPort, "None") == 0)
 	{
@@ -2581,6 +2641,14 @@ void QtSoundModem::doDevices()
 	Dev->WaterfallMin->setCurrentIndex(Dev->WaterfallMin->findText(QString::number(WaterfallMin), Qt::MatchFixedString));
 	Dev->WaterfallMax->setCurrentIndex(Dev->WaterfallMax->findText(QString::number(WaterfallMax), Qt::MatchFixedString));
 
+	Dev->PTTOff->setMaxLength(sizeof(PTTOffString) - 1);
+	Dev->UDPTXHost->setMaxLength(sizeof(UDPHost) - 1);
+	Dev->UDPTXPort->setMaxLength(31);
+	Dev->VIDPID->setMaxLength(sizeof(CM108Addr) - 1);
+	Dev->PTTPort->lineEdit()->setMaxLength(sizeof(PTTPort) - 1);
+	Dev->SixPackSerial->lineEdit()->setMaxLength(sizeof(SixPackDevice) - 1);
+	PTTPortChanged(0);		// sets the PTTOn limit for the chosen PTT type
+
 	QObject::connect(Dev->okButton, SIGNAL(clicked()), this, SLOT(deviceaccept()));
 	QObject::connect(Dev->cancelButton, SIGNAL(clicked()), this, SLOT(devicereject()));
 
@@ -2752,10 +2820,10 @@ void QtSoundModem::deviceaccept()
 
 	char temp[256];
 
-	strcpy(temp, Q.toString().toUtf8());
+	COPY_FIELD(temp, Q.toString().toUtf8());
 
 	if (strlen(temp))
-		strcpy(SixPackDevice, temp);
+		COPY_FIELD(SixPackDevice, QByteArray(temp));
 
 	Q = Dev->SixPackTCP->text();
 	SixPackPort = Q.toInt();
@@ -2766,10 +2834,10 @@ void QtSoundModem::deviceaccept()
 	Q = Dev->PTTPort->currentText();
 	
 
-	strcpy(temp, Q.toString().toUtf8());
+	COPY_FIELD(temp, Q.toString().toUtf8());
 
 	if (strlen(temp))
-		strcpy(PTTPort, temp);
+		COPY_FIELD(PTTPort, QByteArray(temp));
 
 	DualPTT = Dev->DualPTT->isChecked();
 	TX_rotate = Dev->txRotation->isChecked();
@@ -2787,9 +2855,9 @@ void QtSoundModem::deviceaccept()
 		PTTMode = PTTRTSDTR;
 
 	Q = Dev->PTTOn->text();
-	strcpy(PTTOnString, Q.toString().toUtf8());
+	COPY_FIELD(PTTOnString, Q.toString().toUtf8());
 	Q = Dev->PTTOff->text();
-	strcpy(PTTOffString, Q.toString().toUtf8());
+	COPY_FIELD(PTTOffString, Q.toString().toUtf8());
 
 	Q = Dev->CATSpeed->text();
 	PTTBAUD = Q.toInt();
@@ -2799,7 +2867,7 @@ void QtSoundModem::deviceaccept()
 
 
 	Q = Dev->UDPTXPort->text();
-	strcpy(portString, Q.toString().toUtf8());
+	COPY_FIELD(portString, Q.toString().toUtf8());
 	UDPServerPort = atoi(portString);
 
 	if (strchr(portString, '/'))
@@ -2811,7 +2879,7 @@ void QtSoundModem::deviceaccept()
 		TXPort = UDPServerPort;
 
 	Q = Dev->UDPTXHost->text();
-	strcpy(UDPHost, Q.toString().toUtf8());
+	COPY_FIELD(UDPHost, Q.toString().toUtf8());
 
 	UDPServ = Dev->UDPEnabled->isChecked();
 
@@ -2824,18 +2892,18 @@ void QtSoundModem::deviceaccept()
 	Q = Dev->VIDPID->text();
 
 	if (strcmp(PTTPort, "CM108") == 0)
-		strcpy(CM108Addr, Q.toString().toUtf8());
+		COPY_FIELD(CM108Addr, Q.toString().toUtf8());
 	else if (strcmp(PTTPort, "HAMLIB") == 0)
 	{
 		HamLibPort = Q.toInt();
 		Q = Dev->PTTOn->text();
-		strcpy(HamLibHost, Q.toString().toUtf8());
+		copyField(HamLibHost, 32, Q.toString().toUtf8());
 	}
 	else if (strcmp(PTTPort, "FLRIG") == 0)
 	{
 		FLRigPort = Q.toInt();
 		Q = Dev->PTTOn->text();
-		strcpy(FLRigHost, Q.toString().toUtf8());
+		copyField(FLRigHost, 32, Q.toString().toUtf8());
 	}
 
 	Q = Dev->WaterfallMax->currentText();
@@ -3663,7 +3731,7 @@ void QtSoundModem::closeEvent(QCloseEvent *event)
 	mysettings.setValue("geometry", QWidget::saveGeometry());
 	mysettings.setValue("windowState", saveState());
 
-	mysettings.setValue("Constellationgeometry", constellationDialog->saveGeometry());
+	mysettings.setValue("constellationgeometry", constellationDialog->saveGeometry());
 	constellationDialog->close();
 
 	Closing = TRUE;
@@ -3683,7 +3751,7 @@ QtSoundModem::~QtSoundModem()
 	mysettings.setValue("geometry", saveGeometry());
 	mysettings.setValue("windowState", saveState());
 
-	mysettings.setValue("Constellationgeometry", constellationDialog->saveGeometry());
+	mysettings.setValue("constellationgeometry", constellationDialog->saveGeometry());
 	constellationDialog->close();
 	
 	saveSettings();	
