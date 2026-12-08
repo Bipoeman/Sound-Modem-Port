@@ -127,7 +127,14 @@ jobs:
           -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)"
 
       - name: Build
-        run: cmake --build build
+        # Compiler errors are also posted as annotations (visible without
+        # signing in, unlike the log).
+        run: |
+          set -o pipefail
+          cmake --build build -- -k 0 2>&1 | tee build.log || {
+            grep -E "error:|undefined symbol|ld: " build.log | sort -u | head -25 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
