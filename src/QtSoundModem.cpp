@@ -4160,7 +4160,7 @@ void QtSoundModem::StartWatchdog()
 
 	 if (!serial.open(QIODevice::ReadWrite))
 	 {
-		 Debugprintf("Can't open %s, error code %d", portName, serial.error());
+		 Debugprintf("Can't open %s, error code %d", portName.toUtf8().constData(), int(serial.error()));
 		 return;
 	 }
  

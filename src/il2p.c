@@ -177,9 +177,17 @@ struct rs {
 #define IPRIM (rs->iprim)
 #define A0 (NN)
 
+#ifdef _MSC_VER		// GCC and Clang have these built in
+
 int __builtin_popcountll(unsigned long long int i)
 {
-	return 0;
+	int count = 0;
+	while (i)
+	{
+		count += (int)(i & 1);
+		i >>= 1;
+	}
+	return count;
 }
 
 int __builtin_popcount(unsigned int n)
@@ -192,6 +200,8 @@ int __builtin_popcount(unsigned int n)
 	}
 	return count;
 }
+
+#endif
 
 static inline int modnn(struct rs *rs, int x) {
 	while (x >= rs->nn) {
