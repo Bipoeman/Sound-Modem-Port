@@ -48,3 +48,13 @@ unsigned short get_fcs(unsigned char *d, unsigned short len)
 	return crc ^ 0xFFFF;
 }
 
+#ifdef _MSC_VER
+/* dw9600.h calls __builtin_popcount; the main app gets this from il2p.c. */
+int __builtin_popcount(unsigned int n)
+{
+	int c = 0;
+	while (n) { c += (int)(n & 1u); n >>= 1; }
+	return c;
+}
+#endif
+
