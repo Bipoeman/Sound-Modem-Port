@@ -49,6 +49,8 @@ extern "C"
 	extern int Number;
 	extern int ReceiveSize;
 	extern int SampleRate;
+	extern int SoundMode;
+	extern int using48000;
 	extern int SoundIsPlaying;
 	extern int Capturing;
 	extern int Loopback;
@@ -368,6 +370,15 @@ extern "C" int InitSound(BOOL Quiet)
 {
 	(void)Quiet;
 	bool ok = false;
+
+	if (SoundMode == 3)
+	{
+		// Sound over UDP: no sound card. Same as ALSASound.c in this mode.
+		ReceiveSize = using48000 ? 2048 : 512;
+		SampleRate = using48000 ? 48000 : 12000;
+		DMABuffer = SoundInit();
+		return TRUE;
+	}
 
 	ReceiveSize = 2048;		// 48 kHz frames per receive block (see SMP_CARD_ALWAYS_48K)
 	SampleRate = CardRate;

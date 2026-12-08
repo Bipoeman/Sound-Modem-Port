@@ -892,9 +892,13 @@ private slots:
 			{ "import file chooser", [bad](QWidget *m) {
 				QFileDialog *fd = qobject_cast<QFileDialog *>(m);
 				QVERIFY(fd);
+				// Open the folder, then type just the name: a full path in
+				// the name box isn't accepted everywhere (macOS temp dirs
+				// are behind a symlink).
+				fd->setDirectory(QFileInfo(bad).absolutePath());
 				QLineEdit *name = fd->findChild<QLineEdit *>("fileNameEdit");
 				QVERIFY(name);
-				setText(name, bad);
+				setText(name, QFileInfo(bad).fileName());
 				QTest::keyClick(name, Qt::Key_Return);
 			} },
 			{ "import failure", [](QWidget *m) {
