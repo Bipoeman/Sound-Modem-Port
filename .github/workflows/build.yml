@@ -137,7 +137,12 @@ jobs:
           }
 
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: |
+          set -o pipefail
+          ctest --test-dir build --output-on-failure 2>&1 | tee test.log || {
+            grep -E "\*\*\*|Failed|FAIL|Actual|Expected|error|Error|Subprocess|Exception" test.log | sort -u | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
 
       - name: Package
         run: |
