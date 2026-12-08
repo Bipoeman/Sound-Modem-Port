@@ -149,9 +149,32 @@ jobs:
           mkdir dist
           cp -R build/SoundModem.app dist/
           "$(brew --prefix qt@5)/bin/macdeployqt" dist/SoundModem.app
+          # Copy in libraries macdeployqt misses (Homebrew @rpath deps); fails if any stay unresolved.
+          python3 packaging/macos/fix-bundle.py dist/SoundModem.app "$(brew --prefix)/lib"
           # Ad-hoc signature: free, lets Apple Silicon run it (no notarisation).
           codesign --force --deep --sign - dist/SoundModem.app
           codesign --verify --deep --strict dist/SoundModem.app
+
+      - name: Check the packaged app starts
+        # The tests above run from the build tree, where Homebrew's libraries
+        # are found; this runs the bundle itself, as a user would.
+        run: |
+          cfg="$RUNNER_TEMP/smoke.ini"
+          printf '[Init]\nSoundMode=3\nUDPClientPort=38888\nUDPServerPort=38884\nUDPHost=127.0.0.1\nMinimizetoTray=0\n[AGWHost]\nPort=38000\n[KISS]\nPort=38100\n' > "$cfg"
+          dist/SoundModem.app/Contents/MacOS/SoundModem --config "$cfg" > smoke.log 2>&1 &
+          pid=$!
+          sleep 10
+          if kill -0 $pid 2>/dev/null; then
+            kill $pid
+            echo "packaged app is running"
+          else
+            cat smoke.log
+            tail -5 smoke.log | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+
+      - name: Build disk image
+        run: |
           cp LICENSE NOTICE README.md dist/
           hdiutil create -volname SoundModem -srcfolder dist -ov -format UDZO soundmodem-macos-arm64.dmg
 
